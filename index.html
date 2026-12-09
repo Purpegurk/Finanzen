@@ -78,6 +78,19 @@ input,select,textarea,button{font:inherit;color:inherit}
 .sb-row{display:flex;gap:4px}
 .sb-row .sbtn{justify-content:center}
 #sync-time{font-size:11px;color:var(--ink3);padding:0 12px}
+#sync-time.ok{color:var(--ink2)}#sync-time.warn{color:var(--amber)}#sync-time.bad{color:var(--red);font-weight:600}
+#save-state{display:none}
+/* Sync-Fehlerbalken: bleibt stehen, bis er weggeklickt wird */
+.sync-bar{position:sticky;top:12px;z-index:40;display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:8px 8px 8px 16px;border-radius:12px;font-size:13px;font-weight:550;line-height:1.4;box-shadow:0 4px 16px rgba(16,24,40,.12)}
+.sync-bar[hidden]{display:none}
+.sync-bar.bad{background:#FDECEC;color:#9B1C1C;border:1px solid #F5C2C2}
+.sync-bar.ok{background:#E7F6F2;color:#065F46;border:1px solid #B7E4D6}
+[data-dark] .sync-bar.bad{background:#3A1618;color:#FFB4B4;border-color:#5C2326}
+[data-dark] .sync-bar.ok{background:#0F2E25;color:#8EE6C4;border-color:#1D4D3E}
+.sync-bar>span{flex:1}
+.sync-bar .linkbtn{white-space:nowrap}
+.sync-bar-x{background:none;border:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;width:36px;height:36px;border-radius:8px;flex-shrink:0}
+.sync-bar-x:hover{background:rgba(0,0,0,.06)}
 
 /* MAIN */
 .main{margin-left:var(--sb);flex:1;min-width:0;padding:40px 48px 96px;min-height:100vh;max-width:calc(1240px + var(--sb))}
@@ -370,6 +383,10 @@ svg.ddchart{display:block;overflow:visible}
   .sb-foot .sbtn-em span#save-btn-lbl{display:inline;font-size:12.5px}
   .sb-row{display:contents}
   #sync-time{display:none}
+  /* Am Handy zeigt der Speichern-Knopf den Sync-Status in Kurzform */
+  .sb-foot .sbtn-em span#save-btn-lbl{display:none}
+  .sb-foot .sbtn-em #save-state{display:inline;font-size:12.5px;white-space:nowrap}
+  .sync-bar{top:66px}
   .main{margin-left:0;padding:78px 16px calc(96px + env(safe-area-inset-bottom))}
   .pt{font-size:22px}
   .g2,.g3,.donut-grid{grid-template-columns:1fr}
@@ -404,6 +421,9 @@ svg.ddchart{display:block;overflow:visible}
   .acc-row>.acc-swatch-w{grid-column:1;grid-row:1}
   .acc-row>.acc-name{grid-column:2;grid-row:1}
 }
+/* Testmodus-Hinweis (nur in der lokalen Testkopie sichtbar) */
+.test-badge{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;pointer-events:none;
+  background:#C62828;color:#fff;font:700 11px/1 var(--sans);letter-spacing:.06em;padding:5px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -451,7 +471,7 @@ svg.ddchart{display:block;overflow:visible}
     <div class="ni" data-page="notizen" onclick="goTo('notizen',this)"><span class="ni-ico"><svg class="ico"><use href="#i-note"/></svg></span><span>Notizen</span></div>
   </div>
   <div class="sb-foot">
-    <button class="sbtn sbtn-em" id="save-btn" onclick="saveAll()" title="Speichern"><svg class="ico"><use href="#i-save"/></svg><span id="save-btn-lbl">Speichern</span></button>
+    <button class="sbtn sbtn-em" id="save-btn" onclick="saveAll()" title="Speichern"><svg class="ico"><use href="#i-save"/></svg><span id="save-btn-lbl">Speichern</span><span id="save-state"></span></button>
     <button class="sbtn sbtn-ghost" id="sync-btn" onclick="openTokenDialog()" title="GitHub-Sync"><svg class="ico" id="sync-ico"><use href="#i-cloud"/></svg><span id="sync-lbl">Sync</span></button>
     <button class="sbtn sbtn-ghost" id="undo-btn" onclick="undo()" disabled title="Keine Änderung zum Rückgängigmachen"><svg class="ico"><use href="#i-restore"/></svg><span>Rückgängig</span></button>
     <div id="sync-time"></div>
@@ -464,6 +484,7 @@ svg.ddchart{display:block;overflow:visible}
 </nav>
 
 <div class="main">
+<div id="sync-bar" class="sync-bar" role="alert" hidden><span id="sync-bar-msg"></span><button class="linkbtn" id="sync-bar-btn" onclick="openTokenDialog()">Token prüfen</button><button class="sync-bar-x" onclick="hideSyncBar()" aria-label="Meldung schliessen" title="Meldung schliessen">×</button></div>
 
 <!-- ═══ ÜBERSICHT ═══ -->
 <div class="page active" id="page-uebersicht">
@@ -708,9 +729,9 @@ svg.ddchart{display:block;overflow:visible}
   <div class="dlg" id="token-dialog" role="dialog" aria-modal="true" aria-labelledby="token-t">
     <div class="dlg-t" id="token-t">GitHub Sync</div>
     <div class="dlg-b">Dein Token wird <strong>nur in deinem Browser</strong> gespeichert, nie im Code.
-      Daten liegen im <strong>privaten</strong> Repo «Finanzen-Daten».
+      Daten liegen im <strong>privaten</strong> Repo «<span class="gh-repo-name">Finanzen-Daten</span>».
       <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--em);text-decoration:none;font-weight:550">Token erstellen →</a>
-      <div style="margin-top:8px;font-size:12px">Fine-grained Token · Repository access: nur «Finanzen-Daten» · Permissions: Contents = Read and write</div></div>
+      <div style="margin-top:8px;font-size:12px">Fine-grained Token · Repository access: nur «<span class="gh-repo-name">Finanzen-Daten</span>» · Permissions: Contents = Read and write</div></div>
     <div class="dlg-f"><input id="token-input" class="inp" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" style="font-family:var(--mono);font-size:13px" onkeydown="if(event.key==='Enter')connectToken()"></div>
     <div id="token-error" class="dlg-err" style="display:none"></div>
     <div class="dlg-a">
@@ -739,7 +760,7 @@ svg.ddchart{display:block;overflow:visible}
 // Konten sind jetzt Daten (nicht mehr fest im Code): hinzufügen, umbenennen,
 // archivieren, übertragen und löschen über die Seite «Konten».
 // invest = zählt als «Investiert»; crypto = zählt für den Krypto-Anteil.
-const APP_VERSION=9; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder werden übernommen; 9: neues Feld zieleYear)
+const APP_VERSION=10; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder übernommen; 9: Feld zieleYear; 10: Abgleich über SHA statt Uhrzeit)
 let _outdated=false;
 const DEFAULT_ACCOUNTS=[];
 // Rollen für Liquiditätskonten
@@ -901,7 +922,10 @@ function toggleTheme(){
 // er bleibt nur im Browser (localStorage).
 // ══════════════════════════════════════════
 const GH_OWNER  = 'Purpegurk';
-const GH_REPO   = 'Finanzen-Daten'; // PRIVATES Repo nur für die Daten (der Code liegt öffentlich im Repo «Finanzen»)
+// Testmodus: Läuft die Seite lokal (Testkopie auf dem eigenen Computer oder direkt geöffnete Datei),
+// wird das separate Test-Repo benutzt. Die echten Daten bleiben so beim Testen unberührt.
+const TEST_MODE = ['127.0.0.1','localhost','[::1]',''].includes(location.hostname);
+const GH_REPO   = TEST_MODE ? 'Finanzen-Daten-Test' : 'Finanzen-Daten'; // PRIVATES Repo nur für die Daten (der Code liegt öffentlich im Repo «Finanzen»)
 const GH_FILE   = 'data.json';
 const GH_API    = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_FILE}`;
 
@@ -931,6 +955,7 @@ function setSyncReady(ready){
     btn.disabled=true; btn.style.opacity='.5'; btn.style.cursor='wait';
     lbl.textContent='Lädt…';
   }
+  updateSyncTimeDisplay();
 }
 
 function buildState(){
@@ -960,12 +985,61 @@ function formatSyncTime(ts){
   return sameDay?('heute '+time):(d.toLocaleDateString('de-CH')+' '+time);
 }
 
-function updateSyncTimeDisplay(){
-  const el=document.getElementById('sync-time');
-  if(!el) return;
+// Sync-Status: am Laptop unter den Knöpfen, am Handy im Speichern-Knopf
+function updateSyncTimeDisplay(dirty){
+  const el=document.getElementById('sync-time'),st=document.getElementById('save-state');
   const ts=localStorage.getItem('fin_last_sync');
-  el.textContent=ts?('Sync: '+formatSyncTime(parseInt(ts))):'';
+  if(dirty===undefined) dirty=_syncReady&&stateCmp()!==_lastSavedJSON;
+  const hm=ts?new Date(parseInt(ts)).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'';
+  let txt,short,cls;
+  if(!_syncReady){txt='Lädt …';short='Lädt …';cls='';}
+  else if(_syncErr){txt='⚠ Sync-Fehler · nicht alles bei GitHub';short='⚠ Fehler';cls='bad';}
+  else if(!getGHToken()){txt='Nur auf diesem Gerät (kein Sync)';short=dirty?'● Speichern':'Speichern';cls='';}
+  else if(dirty){txt='● Ungespeicherte Änderungen';short='● Speichern';cls='warn';}
+  else{txt=ts?'✓ Sync '+formatSyncTime(parseInt(ts)):'';short=hm?'✓ '+hm:'Speichern';cls='ok';}
+  if(el){el.textContent=txt;el.className=cls;}
+  if(st){st.textContent=short;st.className=cls;}
 }
+
+// ── Sync-Fehler: bleiben sichtbar, bis du sie wegklickst ──
+const RETRY_MS=30000;   // bei Verbindungsproblemen: neuer Versuch alle 30 Sekunden
+let _syncErr=null;      // {kind:'net'|'auth'|'other', msg}
+let _retryAt=0;         // frühester Zeitpunkt für den nächsten automatischen Versuch
+let _syncPaused=false;  // Token ungültig / kein Zugriff: kein automatisches Speichern zu GitHub, bis du handelst
+function showSyncBar(type,msg,tokenBtn){
+  const bar=document.getElementById('sync-bar');if(!bar)return;
+  bar.className='sync-bar '+type;
+  document.getElementById('sync-bar-msg').textContent=msg;
+  document.getElementById('sync-bar-btn').style.display=tokenBtn?'':'none';
+  bar.hidden=false;
+}
+function hideSyncBar(){const bar=document.getElementById('sync-bar');if(bar)bar.hidden=true;}
+function syncError(kind,msg){
+  _syncErr={kind,msg};
+  if(kind==='net')_retryAt=Date.now()+RETRY_MS; // nur Verbindungsprobleme werden wiederholt
+  else _syncPaused=true;                         // Token/Zugriff/sonstiges: nur Meldung, keine Wiederholung
+  showSyncBar('bad',msg+(kind==='net'?' Neuer Versuch alle 30 Sekunden.':kind==='auth'?' Automatisches Speichern zu GitHub ist pausiert.':' Klick auf «Speichern», um es nochmals zu versuchen.'),kind==='auth');
+  updateSyncTimeDisplay();
+}
+function syncOk(){
+  const had=_syncErr;_syncErr=null;_retryAt=0;_syncPaused=false;
+  const bar=document.getElementById('sync-bar');
+  if(had&&bar&&!bar.hidden)showSyncBar('ok','Wieder verbunden · alles bei GitHub gespeichert ('+formatSyncTime(Date.now())+').',false);
+}
+// GitHub-Antwort einordnen: Verbindung/Überlastung (wird wiederholt) oder Token/Zugriff (nur Meldung)
+function httpError(res,what){
+  const s=res.status;
+  if(s===401)return {kind:'auth',msg:what+': Token ungültig oder abgelaufen.'};
+  if(s===403||s===429){
+    const limit=s===429||res.headers.get('x-ratelimit-remaining')==='0'||!!res.headers.get('retry-after');
+    return limit?{kind:'net',msg:what+': GitHub-Limit erreicht.'}:{kind:'auth',msg:what+': Kein Zugriff auf «'+GH_REPO+'» (Berechtigung des Tokens prüfen).'};
+  }
+  if(s===404)return {kind:'auth',msg:what+': Repo «'+GH_REPO+'» nicht gefunden oder kein Zugriff.'};
+  if(s>=500)return {kind:'net',msg:what+': GitHub ist gerade nicht erreichbar ('+s+').'};
+  return {kind:'other',msg:what+': GitHub-Fehler ('+s+').'};
+}
+const netError=what=>({kind:'net',msg:what+': keine Verbindung zu GitHub.'});
+window.addEventListener('online',()=>{_retryAt=0;}); // Internet wieder da: sofort neu versuchen
 
 // ── Automatisch speichern ──
 // Jede Änderung landet sofort im Browser-Speicher; kurz nach der letzten Änderung geht sie zu GitHub.
@@ -973,16 +1047,33 @@ function updateSyncTimeDisplay(){
 const AUTOSAVE_DELAY=2500; // ms Ruhe nach der letzten Änderung, bevor zu GitHub gespeichert wird
 let _autoPending=null,_autoSince=0;
 const stateCmp=()=>{const c=buildState();delete c.updatedAt;return JSON.stringify(c);};
+
+// ── Abgleich zwischen Geräten: über die Kennung (SHA) der Datei auf GitHub, nie über die Uhrzeit ──
+// Jedes Gerät merkt sich, mit welchem GitHub-Stand es zuletzt abgeglichen hat (BASE_KEY)
+// und ob es seither Änderungen hat, die noch nicht bei GitHub sind (DIRTY_KEY).
+const BASE_KEY='fin_base_sha',DIRTY_KEY='fin_local_dirty';
+// Inhalt vergleichen, ohne Zeitstempel und Geräte-Einstellungen (Hell/Dunkel, gewähltes Jahr)
+const contentCmp=d=>{const c={...d};['updatedAt','dark','activeSnapId','appVersion'].forEach(k=>delete c[k]);return JSON.stringify(c);};
+function markSynced(sha,stillDirty){
+  if(sha)localStorage.setItem(BASE_KEY,sha);else localStorage.removeItem(BASE_KEY);
+  localStorage.setItem(DIRTY_KEY,stillDirty?'1':'');
+}
+
 function saveLocal(){
   if(!_syncReady||_outdated) return; // nie vor dem ersten GitHub-Laden einen «neueren» lokalen Stand anlegen
   localStorage.setItem('fin_saner_v3',JSON.stringify(buildState()));
+  localStorage.setItem(DIRTY_KEY,'1'); // dieses Gerät hat Änderungen, die noch nicht bei GitHub sind
 }
 function autosaveTick(){
   if(!_syncReady||_outdated) return; // initial GitHub load not finished yet — never autosave over it
+  // Laden von GitHub war fehlgeschlagen: zuerst neu laden (alle 30 s), nie blind speichern
+  if(_loadPending&&!_loading&&!_syncPaused&&Date.now()>=_retryAt&&getGHToken()) syncFromRemote();
   const cmp=stateCmp();
+  updateSyncTimeDisplay(cmp!==_lastSavedJSON);
   if(cmp===_lastSavedJSON){_autoPending=null;return;} // nothing changed — skip
   if(cmp!==_autoPending){_autoPending=cmp;_autoSince=Date.now();saveLocal();return;} // neue Änderung: sofort lokal sichern
-  if(_conflict||_conflictOpen||_accAsk) return; // Konflikt oder Konten-Frage offen: erst nach deiner Entscheidung zu GitHub
+  if(_conflict||_conflictOpen||_accAsk||_loadPending) return; // Konflikt/Frage offen oder GitHub-Stand unbekannt: erst danach zu GitHub
+  if(_syncPaused||Date.now()<_retryAt) return;   // Token-Problem: warten auf dich · Verbindungsproblem: alle 30 s
   if(Date.now()-_autoSince>=AUTOSAVE_DELAY) saveAll({quiet:true});
 }
 function flushSave(){
@@ -991,7 +1082,7 @@ function flushSave(){
   const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur();
   if(stateCmp()===_lastSavedJSON) return;
   saveLocal();
-  if(!_conflict&&!_conflictOpen&&!_accAsk) saveAll({quiet:true,keepalive:true});
+  if(!_conflict&&!_conflictOpen&&!_accAsk&&!_syncPaused&&!_loadPending) saveAll({quiet:true,keepalive:true});
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();});
 window.addEventListener('pagehide',flushSave);
@@ -1010,23 +1101,22 @@ async function saveAll(opts={}){
   }
   const d=buildState();
   const cmp={...d}; delete cmp.updatedAt;
-  _lastSavedJSON=JSON.stringify(cmp);
+  const cmpStr=JSON.stringify(cmp); // gilt erst als gespeichert, wenn GitHub den Stand angenommen hat
   localStorage.setItem('fin_saner_v3',JSON.stringify(d));
-  const t=document.getElementById('toast');
-  const tl=document.getElementById('toast-label');
+  if(cmpStr!==_lastSavedJSON) localStorage.setItem(DIRTY_KEY,'1');
   const token=getGHToken();
+  // GitHub-Stand noch unbekannt (Laden war fehlgeschlagen): zuerst laden und vergleichen, nie blind überschreiben
+  if(token&&_loadPending&&!opts.force){if(!opts.quiet)toast('Lade zuerst den Stand von GitHub …');syncFromRemote();return;}
   if(!token){
     // Kein Token → nur lokal speichern
-    if(opts.quiet) return;
-    if(tl) tl.textContent='💾 Lokal gespeichert (kein Token)';
-    t.classList.add('show');
-    setTimeout(()=>t.classList.remove('show'),2200);
+    _lastSavedJSON=cmpStr;updateSyncTimeDisplay(false);
+    if(!opts.quiet) toast('💾 Lokal gespeichert (kein Token)');
     return;
   }
   if(_conflict&&!opts.force){_lastSavedJSON=null;resolveConflict();return;}
   if(_accAsk){_lastSavedJSON=null;if(!opts.quiet)toast('Bitte zuerst die Frage zu den Konten beantworten');return;}
   _saving=true;
-  let ok=false;
+  let ok=false,err=null;
   try{
     const content=btoa(unescape(encodeURIComponent(JSON.stringify(d,null,2))));
     const body={message:'Update data',content};
@@ -1040,29 +1130,25 @@ async function saveAll(opts={}){
       // Auf einem anderen Gerät wurde inzwischen gespeichert
       _lastSavedJSON=null;_conflict=true;resolveConflict();return;
     }
-    if(res.status===401||res.status===403){
-      clearGHToken();
-      updateSyncStatus();
-      throw new Error('Token ungültig — bitte neu eingeben');
+    if(!res.ok){
+      err=httpError(res,'Nicht zu GitHub gespeichert'); // Token wird NIE gelöscht, nur gemeldet
+    }else{
+      const json=await res.json();
+      _ghSha=json.content.sha;_conflict=false;_lastSavedJSON=cmpStr;
+      markSynced(_ghSha,stateCmp()!==cmpStr); // neuer Ausgangsstand; «hat Neues» nur, wenn seit dem Absenden geändert
+      localStorage.setItem('fin_last_sync',String(Date.now()));
+      ok=true;syncOk();
     }
-    if(!res.ok) throw new Error(res.status);
-    const json=await res.json();
-    _ghSha=json.content.sha;_conflict=false;
-    localStorage.setItem('fin_last_sync',String(Date.now()));
-    updateSyncTimeDisplay();
-    if(tl) tl.textContent='☁ Gespeichert';
-    ok=true;
   }catch(e){
     console.error('saveAll:',e);
-    if(tl) tl.textContent='⚠ '+e.message;
+    err=netError('Nicht zu GitHub gespeichert');
   }finally{
     _saving=false;
   }
-  if(!(ok&&opts.quiet)){ // automatisches Speichern meldet sich nur bei Fehlern
-    t.classList.add('show');
-    setTimeout(()=>t.classList.remove('show'),2200);
-  }
-  if(_saveAgain){_saveAgain=false;if(stateCmp()!==_lastSavedJSON)saveAll({quiet:true});}
+  if(err) syncError(err.kind,err.msg);          // Fehler: Balken bleibt stehen, bis du ihn wegklickst
+  else if(ok&&!opts.quiet) toast('☁ Gespeichert'); // automatisches Speichern meldet Erfolg nicht
+  updateSyncTimeDisplay();
+  if(_saveAgain){_saveAgain=false;if(ok&&stateCmp()!==_lastSavedJSON)saveAll({quiet:true});}
 }
 
 // ── Konflikt-Erkennung zwischen Geräten ──
@@ -1079,25 +1165,80 @@ function adoptRemote(rm){
   _ghSha=rm.sha;applyState(rm.data);
   localStorage.setItem('fin_saner_v3',JSON.stringify(rm.data));
   const c={...rm.data};delete c.updatedAt;_lastSavedJSON=JSON.stringify(c);
+  markSynced(rm.sha,false);localStorage.setItem('fin_last_sync',String(Date.now()));
   _conflict=false;renderAll();undoReset();
 }
-async function resolveConflict(){
+// Eine gemeinsame Frage für «beide Seiten haben Neues» – beim Öffnen und beim Speichern während der Arbeit.
+// Abbrechen / Escape überschreibt nie etwas.
+async function resolveConflict(given){
   if(_conflictOpen)return;_conflictOpen=true;
   try{
-    const rm=await fetchRemote();
-    const when=rm&&rm.data.updatedAt?new Date(rm.data.updatedAt).toLocaleString('de-CH',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'kürzlich';
-    const load=await ask('Auf einem anderen Gerät wurde gespeichert',
-      `Seit du diese Seite geöffnet hast, wurden die Daten anderswo gespeichert (Stand <strong>${when}</strong>). Damit nichts verloren geht, wurde hier <strong>nicht</strong> gespeichert.<br><br><strong>Neuere Version laden</strong> übernimmt den anderen Stand, deine Änderungen hier gehen verloren.`,'Neuere Version laden');
-    if(load&&rm){adoptRemote(rm);toast('Neuere Version geladen');return;}
-    const mine=await ask('Deine Version speichern?','Damit überschreibst du die Änderungen vom anderen Gerät. Mach das nur, wenn du sicher bist, dass dort nichts Wichtiges geändert wurde.','Meine Version speichern',true);
-    if(mine){_conflict=false;await saveAll({force:true,sha:rm?rm.sha:null});}
-    else toast('Nicht gespeichert – Konflikt offen. Beim nächsten Speichern wirst du wieder gefragt.',4500);
-  }catch(e){toast('⚠ Abgleich fehlgeschlagen: '+e.message,4000);}
+    const rm=given||await fetchRemote();
+    const when=rm&&rm.data.updatedAt?new Date(rm.data.updatedAt).toLocaleString('de-CH',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'unbekannt';
+    const load=await ask('Zwei verschiedene Stände',
+      `Seit dem letzten Abgleich wurde <strong>auf diesem Gerät und auf GitHub</strong> (von einem anderen Gerät, Stand <strong>${when}</strong>) etwas geändert. Damit nichts verloren geht, wurde <strong>nichts überschrieben</strong>.<br><br>`+
+      `<strong>Stand von GitHub laden</strong> übernimmt den anderen Stand; deine Änderungen hier gehen dabei verloren.<br><br>`+
+      `Sicherheitshalber zuerst: <button type="button" class="linkbtn" onclick="exportBackup()">Meinen Stand als Backup herunterladen</button>`,
+      'Stand von GitHub laden');
+    if(load&&rm){adoptRemote(rm);toast('Stand von GitHub geladen');return;}
+    const mine=await ask('Meinen Stand behalten?',
+      'Damit überschreibst du den Stand auf GitHub mit dem Stand dieses Geräts. Die Änderungen vom anderen Gerät gehen verloren. Mach das nur, wenn du sicher bist, dass dort nichts Wichtiges geändert wurde.<br><br><button type="button" class="linkbtn" onclick="exportBackup()">Meinen Stand als Backup herunterladen</button>',
+      'Meinen Stand behalten',true);
+    if(mine){_conflict=false;_loadPending=false;await saveAll({force:true,sha:rm?rm.sha:null});}
+    else toast('Nichts überschrieben – Frage bleibt offen. Beim nächsten Speichern wirst du wieder gefragt.',4500);
+  }catch(e){showSyncBar('bad','Abgleich mit GitHub fehlgeschlagen ('+e.message+'). Es wurde nichts überschrieben; beim nächsten Speichern wirst du wieder gefragt.',false);}
   finally{_conflictOpen=false;}
 }
+
+// Stand von GitHub holen und entscheiden – über den SHA, nie über die Uhrzeit:
+//   nur GitHub hat Neues → übernehmen · nur dieses Gerät hat Neues → hochladen · beide → fragen
+let _loadPending=false,_loading=false; // _loadPending: GitHub-Stand noch unbekannt (Laden fehlgeschlagen)
+async function syncFromRemote(){
+  if(_loading)return;_loading=true;
+  try{
+    // cache:'no-store' + Parameter: nie eine veraltete Antwort aus dem Browser-Zwischenspeicher
+    const r=await fetch(GH_API+'?_='+Date.now(),{headers:ghHeaders(),cache:'no-store'});
+    if(r.status===404){
+      // Privates Repo ist noch leer: lokale Daten bleiben, das automatische Speichern legt data.json an
+      _loadPending=false;_ghSha=null;_lastSavedJSON=null;markSynced(null,true);syncOk();renderAll();
+      toast('Noch keine Daten im privaten Repo – sie werden jetzt angelegt',4000);
+      return;
+    }
+    if(!r.ok){const er=httpError(r,'Nicht von GitHub geladen');throw Object.assign(new Error(er.msg),{sync:er});}
+    const json=await r.json();
+    _loadPending=false;syncOk();
+    if(!json.content){renderAll();return;}
+    const rm={sha:json.sha,data:JSON.parse(decodeURIComponent(escape(atob(json.content.replace(/\n/g,'')))))};
+    if((rm.data.appVersion||0)>APP_VERSION){_ghSha=rm.sha;applyState(rm.data);renderAll();return;} // neuere Version: nur anzeigen
+    const localRaw=localStorage.getItem('fin_saner_v3');
+    const local=localRaw?JSON.parse(localRaw):null;
+    const base=localStorage.getItem(BASE_KEY);              // GitHub-Stand beim letzten Abgleich
+    const dirtyRaw=localStorage.getItem(DIRTY_KEY);
+    const dirty=dirtyRaw===null||dirtyRaw==='1';            // seither hier geändert? (erstes Mal nach dem Update: unbekannt → wie «ja»)
+    const ghChanged=!base||rm.sha!==base;                   // unbekannt zählt als «geändert»
+    if(!local||contentCmp(local)===contentCmp(rm.data)||!dirty){
+      adoptRemote(rm);                                      // nichts Eigenes zu verlieren (oder inhaltlich gleich)
+    }else if(!ghChanged){
+      // nur dieses Gerät hat Neues: eigener Stand bleibt und wird gleich hochgeladen
+      _ghSha=rm.sha;const c={...rm.data};delete c.updatedAt;_lastSavedJSON=JSON.stringify(c);
+      localStorage.setItem('fin_last_sync',String(Date.now()));renderAll();
+    }else{
+      // beide Seiten haben Neues: fragen, nichts überschreiben
+      _ghSha=rm.sha;_conflict=true;_lastSavedJSON=null;renderAll();resolveConflict(rm);
+    }
+  }catch(e){
+    console.log('GitHub sync:',e);
+    _loadPending=true;
+    const er=e.sync||netError('Nicht von GitHub geladen');
+    syncError(er.kind,er.msg);
+  }finally{
+    _loading=false;updateSyncTimeDisplay();
+  }
+}
+
 // Beim Zurückkehren zur Seite prüfen, ob ein anderes Gerät inzwischen gespeichert hat
 async function checkRemote(){
-  if(!getGHToken()||!_syncReady||_outdated||_conflictOpen||document.hidden)return;
+  if(!getGHToken()||!_syncReady||_outdated||_conflictOpen||_loadPending||document.hidden)return;
   try{
     const rm=await fetchRemote();if(!rm||!_ghSha||rm.sha===_ghSha)return;
     if((rm.data.appVersion||0)>APP_VERSION){_outdated=true;applyState(rm.data);return;}
@@ -1232,48 +1373,12 @@ function loadState(){
   }catch(e){}
   updateSyncTimeDisplay();
 
-  // 2. Fetch GitHub in background — update if newer (compare real timestamps, not snapshot count)
+  // 2. GitHub im Hintergrund holen und über den SHA entscheiden (siehe syncFromRemote)
   const token=getGHToken();
   if(!token){updateSyncStatus();renderAll();setSyncReady(true);return;}
-  // cache:'no-store' + cache-busting param: prevents the browser from ever
-  // serving a stale cached response (304) instead of the real latest data
-  fetch(GH_API+'?_='+Date.now(),{headers:ghHeaders(),cache:'no-store'})
-    .then(async r=>{
-      if(r.status===404){
-        // Privates Repo ist noch leer: lokale Daten bleiben, beim ersten Speichern wird data.json angelegt
-        _ghSha=null;renderAll();setSyncReady(true);
-        toast('Noch keine Daten im privaten Repo – «Speichern» legt sie an',4000);
-        return null;
-      }
-      if(r.status===401||r.status===403)throw new Error('Kein Zugriff auf '+GH_REPO+' ('+r.status+')');
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      return r.json();
-    })
-    .then(json=>{
-      if(!json) return;
-      if(!json.content){renderAll();setSyncReady(true);return;}
-      _ghSha=json.sha;
-      const d=JSON.parse(decodeURIComponent(escape(atob(json.content.replace(/\n/g,'')))));
-      const localRaw=localStorage.getItem('fin_saner_v3');
-      const local=localRaw?JSON.parse(localRaw):null;
-      const ghTime=d.updatedAt||0;
-      const localTime=local&&local.updatedAt?local.updatedAt:0;
-      if(ghTime>=localTime){
-        applyState(d);
-        localStorage.setItem('fin_saner_v3',JSON.stringify(d));
-        renderAll();
-      }
-      localStorage.setItem('fin_last_sync',String(Date.now()));
-      updateSyncTimeDisplay();
-      const cmp={...d}; delete cmp.updatedAt;
-      _lastSavedJSON=JSON.stringify(cmp);
-      setSyncReady(true);
-    })
-    .catch(e=>{
-      console.log('GitHub sync:',e);
-      toast('⚠ Sync: '+e.message,4000);
-      setSyncReady(true); // allow saving again even if the fetch failed, so the user isn't stuck
-    });
+  // Schlägt das Laden fehl, bleibt der GitHub-Stand «unbekannt»: lokal wird weiter gesichert,
+  // zu GitHub aber erst gespeichert, nachdem das Laden geklappt hat.
+  syncFromRemote().finally(()=>setSyncReady(true));
 }
 
 // ══════════════════════════════════════════
@@ -2523,6 +2628,7 @@ async function connectToken(){
     if(repo.permissions&&repo.permissions.push===false) throw new Error('Der Token darf nur lesen. Bitte bei «Contents» die Berechtigung «Read and write» wählen.');
     const user={login:GH_OWNER+'/'+GH_REPO};
     setGHToken(token);
+    _syncErr=null;_syncPaused=false;_retryAt=0;hideSyncBar(); // neuer Token: Pause aufheben
     closeTokenDialog();
     updateSyncStatus();
     // Trigger a sync
@@ -2539,10 +2645,12 @@ async function connectToken(){
   }
 }
 function disconnectToken(){
-  clearGHToken();
+  clearGHToken(); // nur hier, wenn du selbst «Trennen» klickst
   _ghSha=null;
+  _syncErr=null;_syncPaused=false;_retryAt=0;hideSyncBar();
   closeTokenDialog();
   updateSyncStatus();
+  updateSyncTimeDisplay();
   const t=document.getElementById('toast');
   const tl=document.getElementById('toast-label');
   tl.textContent='Sync getrennt — nur noch lokal';
@@ -2564,6 +2672,12 @@ function updateSyncStatus(){
 // ══════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════
+document.querySelectorAll('.gh-repo-name').forEach(e=>e.textContent=GH_REPO);
+if(TEST_MODE){
+  document.title='TEST · '+document.title;
+  const b=document.createElement('div');b.className='test-badge';b.textContent='TESTMODUS · '+GH_REPO;
+  b.title='Lokale Testkopie: speichert nur ins Test-Repo, nie in deine echten Daten';document.body.appendChild(b);
+}
 if(!localStorage.getItem('fin_saner_v3')&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){dark=true;}
 setThemeUI();
 if(!document.getElementById('ziele-year-input').value)document.getElementById('ziele-year-input').value=_Y;
