@@ -739,7 +739,7 @@ svg.ddchart{display:block;overflow:visible}
 // Konten sind jetzt Daten (nicht mehr fest im Code): hinzufügen, umbenennen,
 // archivieren, übertragen und löschen über die Seite «Konten».
 // invest = zählt als «Investiert»; crypto = zählt für den Krypto-Anteil.
-const APP_VERSION=8; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder werden übernommen, ältere Versionen dürfen nicht mehr speichern)
+const APP_VERSION=9; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder werden übernommen; 9: neues Feld zieleYear)
 let _outdated=false;
 const DEFAULT_ACCOUNTS=[];
 // Rollen für Liquiditätskonten
@@ -943,6 +943,7 @@ function buildState(){
     salary:document.getElementById('b-salary').value,
     ngZiel:String(parseNum(document.getElementById('ng-ziel').value)??''),
     pvAmt:String(parseNum(document.getElementById('pv-amt').value)??''),
+    zieleYear:document.getElementById('ziele-year-input').value,
     dark,activeSnapId,
     ids:{bid:_bid,gid:_gid,said:_said,did:_did},
     appVersion:APP_VERSION,
@@ -1199,6 +1200,7 @@ function applyState(d,opts={}){
   if(has('salary'))document.getElementById('b-salary').value=d.salary;
   if(has('ngZiel'))document.getElementById('ng-ziel').value=fmtIn(parseNum(d.ngZiel));
   if(has('pvAmt'))document.getElementById('pv-amt').value=fmtIn(parseNum(d.pvAmt));
+  if(has('zieleYear'))document.getElementById('ziele-year-input').value=d.zieleYear;
   if(typeof d.dark==='boolean'){dark=d.dark;setThemeUI();}
   if(d.activeSnapId)activeSnapId=d.activeSnapId;
   if(d.ids){_bid=d.ids.bid;_gid=d.ids.gid;_said=d.ids.said;_did=d.ids.did;}
