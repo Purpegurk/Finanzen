@@ -739,7 +739,7 @@ svg.ddchart{display:block;overflow:visible}
 // Konten sind jetzt Daten (nicht mehr fest im Code): hinzufügen, umbenennen,
 // archivieren, übertragen und löschen über die Seite «Konten».
 // invest = zählt als «Investiert»; crypto = zählt für den Krypto-Anteil.
-const APP_VERSION=7; // bei jeder Änderung am Datenformat erhöhen
+const APP_VERSION=8; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder werden übernommen, ältere Versionen dürfen nicht mehr speichern)
 let _outdated=false;
 const DEFAULT_ACCOUNTS=[];
 // Rollen für Liquiditätskonten
@@ -966,18 +966,39 @@ function updateSyncTimeDisplay(){
   el.textContent=ts?('Sync: '+formatSyncTime(parseInt(ts))):'';
 }
 
-// autosave (setInterval) only writes when something actually changed
-function autosaveTick(){
-  if(!_syncReady||_outdated||_conflict) return; // initial GitHub load not finished yet — never autosave over it
-  const d=buildState();
-  delete d.updatedAt; // ignore for comparison
-  const cmp=JSON.stringify(d);
-  if(cmp===_lastSavedJSON) return; // nothing changed — skip network call
-  saveAll();
+// ── Automatisch speichern ──
+// Jede Änderung landet sofort im Browser-Speicher; kurz nach der letzten Änderung geht sie zu GitHub.
+// Beim Verlassen der Seite (Tab schliessen, App wechseln am Handy) wird sofort gespeichert.
+const AUTOSAVE_DELAY=2500; // ms Ruhe nach der letzten Änderung, bevor zu GitHub gespeichert wird
+let _autoPending=null,_autoSince=0;
+const stateCmp=()=>{const c=buildState();delete c.updatedAt;return JSON.stringify(c);};
+function saveLocal(){
+  if(!_syncReady||_outdated) return; // nie vor dem ersten GitHub-Laden einen «neueren» lokalen Stand anlegen
+  localStorage.setItem('fin_saner_v3',JSON.stringify(buildState()));
 }
+function autosaveTick(){
+  if(!_syncReady||_outdated) return; // initial GitHub load not finished yet — never autosave over it
+  const cmp=stateCmp();
+  if(cmp===_lastSavedJSON){_autoPending=null;return;} // nothing changed — skip
+  if(cmp!==_autoPending){_autoPending=cmp;_autoSince=Date.now();saveLocal();return;} // neue Änderung: sofort lokal sichern
+  if(_conflict||_conflictOpen||_accAsk) return; // Konflikt oder Konten-Frage offen: erst nach deiner Entscheidung zu GitHub
+  if(Date.now()-_autoSince>=AUTOSAVE_DELAY) saveAll({quiet:true});
+}
+function flushSave(){
+  if(!_syncReady||_outdated) return;
+  // Ein Feld, in dem noch getippt wird, zuerst verlassen, damit sein Wert übernommen wird
+  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur();
+  if(stateCmp()===_lastSavedJSON) return;
+  saveLocal();
+  if(!_conflict&&!_conflictOpen&&!_accAsk) saveAll({quiet:true,keepalive:true});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave();});
+window.addEventListener('pagehide',flushSave);
 
+let _saving=false,_saveAgain=false; // nie zwei Speichervorgänge gleichzeitig (sonst falscher Konflikt)
 async function saveAll(opts={}){
   if(_outdated){toast('⚠ Veraltete Version – Speichern gesperrt. Seite hart neu laden (Ctrl + Shift + R).',5000);return;}
+  if(_saving){_saveAgain=true;return;}
   if(!_syncReady){
     const t=document.getElementById('toast');
     const tl=document.getElementById('toast-label');
@@ -995,18 +1016,25 @@ async function saveAll(opts={}){
   const token=getGHToken();
   if(!token){
     // Kein Token → nur lokal speichern
+    if(opts.quiet) return;
     if(tl) tl.textContent='💾 Lokal gespeichert (kein Token)';
     t.classList.add('show');
     setTimeout(()=>t.classList.remove('show'),2200);
     return;
   }
   if(_conflict&&!opts.force){_lastSavedJSON=null;resolveConflict();return;}
+  if(_accAsk){_lastSavedJSON=null;if(!opts.quiet)toast('Bitte zuerst die Frage zu den Konten beantworten');return;}
+  _saving=true;
+  let ok=false;
   try{
     const content=btoa(unescape(encodeURIComponent(JSON.stringify(d,null,2))));
     const body={message:'Update data',content};
     if(opts.force&&opts.sha) _ghSha=opts.sha;
     if(_ghSha) body.sha=_ghSha;
-    const res=await fetch(GH_API,{method:'PUT',headers:ghHeaders(),body:JSON.stringify(body),cache:'no-store'});
+    const payload=JSON.stringify(body);
+    // keepalive: Anfrage läuft auch nach dem Schliessen der Seite weiter (Browser erlauben das nur bis ca. 64 KB)
+    const keepalive=!!opts.keepalive&&payload.length<60000;
+    const res=await fetch(GH_API,{method:'PUT',headers:ghHeaders(),body:payload,cache:'no-store',keepalive});
     if(res.status===409||res.status===422){
       // Auf einem anderen Gerät wurde inzwischen gespeichert
       _lastSavedJSON=null;_conflict=true;resolveConflict();return;
@@ -1022,12 +1050,18 @@ async function saveAll(opts={}){
     localStorage.setItem('fin_last_sync',String(Date.now()));
     updateSyncTimeDisplay();
     if(tl) tl.textContent='☁ Gespeichert';
+    ok=true;
   }catch(e){
     console.error('saveAll:',e);
     if(tl) tl.textContent='⚠ '+e.message;
+  }finally{
+    _saving=false;
   }
-  t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2200);
+  if(!(ok&&opts.quiet)){ // automatisches Speichern meldet sich nur bei Fehlern
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2200);
+  }
+  if(_saveAgain){_saveAgain=false;if(stateCmp()!==_lastSavedJSON)saveAll({quiet:true});}
 }
 
 // ── Konflikt-Erkennung zwischen Geräten ──
@@ -1085,7 +1119,7 @@ function undoWatch(){
 function undo(){
   undoWatch();
   const prev=_undo.pop();if(!prev){toast('Nichts zum Rückgängigmachen');return;}
-  applyState(JSON.parse(prev));renderAll();_undoBase=undoSnap();undoUI();
+  applyState(JSON.parse(prev),{undo:true});renderAll();_undoBase=undoSnap();undoUI();
   toast('Letzte Änderung rückgängig gemacht');
 }
 function undoUI(){const b=document.getElementById('undo-btn');if(b){b.disabled=!_undo.length;b.title=_undo.length?'Letzte Änderung rückgängig (Ctrl + Z)':'Keine Änderung zum Rückgängigmachen';}}
@@ -1112,7 +1146,21 @@ function exportBackup(){
   URL.revokeObjectURL(url);
 }
 
-function applyState(d){
+// Leere Kontoliste beim Laden, obwohl hier Konten vorhanden sind: nicht still löschen, sondern nachfragen
+let _accAsk=false;
+async function askEmptyAccounts(){
+  if(_accAsk) return;_accAsk=true;
+  try{
+    const n=ACCOUNTS.length;
+    const del=await ask('Alle Konten löschen?',
+      `Die geladenen Daten enthalten <strong>keine Konten</strong>, auf diesem Gerät sind aber <strong>${n} Konten</strong> vorhanden. Bis du entscheidest, wird nichts zu GitHub gespeichert.<br><br><strong>Konten löschen</strong> übernimmt die leere Liste. <strong>Abbrechen</strong> behält deine Konten und speichert sie wieder.`,
+      'Konten löschen',true);
+    if(del){ACCOUNTS=[];ensureAccountsFromSnapshots();renderAll();toast('Konten aus den geladenen Daten übernommen');}
+    else toast('Konten behalten');
+  }finally{_accAsk=false;}
+}
+
+function applyState(d,opts={}){
   if(!d) return;
   if((d.appVersion||0)>APP_VERSION){
     // Diese Seite ist älter als die Daten: nur anzeigen, nie speichern (sonst gingen neuere Einstellungen verloren)
@@ -1121,7 +1169,10 @@ function applyState(d){
       body:'Deine Daten wurden mit einer neueren Version des Dashboards gespeichert. Diese Seite stammt aus dem Zwischenspeicher des Browsers und ist älter. Damit nichts verloren geht, ist <strong>Speichern gesperrt</strong>.<br><br>Lade die Seite hart neu (Ctrl + Shift + R) oder öffne sie mit <code>?v='+Date.now()+'</code> am Ende der Adresse.'}),400);
   }
   if(d.snapshots)SNAPSHOTS=d.snapshots;
-  if(Array.isArray(d.accounts)&&d.accounts.length)ACCOUNTS=d.accounts.map(normAcc);
+  if(Array.isArray(d.accounts)){
+    if(!d.accounts.length&&ACCOUNTS.length&&!opts.undo)setTimeout(askEmptyAccounts,0); // erst fragen, Konten vorerst behalten
+    else ACCOUNTS=d.accounts.map(normAcc);
+  }
   if(d.strategy&&typeof d.strategy==='object')STRATEGY={spassMax:15,dipSymbol:'VT',minInvest:1500,...d.strategy};
   ensureAccountsFromSnapshots();
   if(d.budget)BUDGET=d.budget;
@@ -1141,11 +1192,13 @@ function applyState(d){
     // individually-titled notes so old backups still load sensibly.
     STRAT_NOTE_ENTRIES=d.stratNotes.split(/\n\s*\n/).filter(t=>t.trim()).map((t,i)=>({title:'Notiz '+(i+1),text:t.trim()}));
   }
-  if(d.notizen)document.getElementById('notizen-text').value=d.notizen;
-  if(d.dipNotes)document.getElementById('dip-notes').value=d.dipNotes;
-  if(d.salary)document.getElementById('b-salary').value=d.salary;
-  if(d.ngZiel)document.getElementById('ng-ziel').value=fmtIn(parseNum(d.ngZiel));
-  if(d.pvAmt)document.getElementById('pv-amt').value=fmtIn(parseNum(d.pvAmt));
+  // Auch leere Werte übernehmen (geleerte Felder bleiben leer). Nur wenn das Feld ganz fehlt (alte Daten), bleibt der bisherige Wert.
+  const has=k=>typeof d[k]==='string';
+  if(has('notizen'))document.getElementById('notizen-text').value=d.notizen;
+  if(has('dipNotes'))document.getElementById('dip-notes').value=d.dipNotes;
+  if(has('salary'))document.getElementById('b-salary').value=d.salary;
+  if(has('ngZiel'))document.getElementById('ng-ziel').value=fmtIn(parseNum(d.ngZiel));
+  if(has('pvAmt'))document.getElementById('pv-amt').value=fmtIn(parseNum(d.pvAmt));
   if(typeof d.dark==='boolean'){dark=d.dark;setThemeUI();}
   if(d.activeSnapId)activeSnapId=d.activeSnapId;
   if(d.ids){_bid=d.ids.bid;_gid=d.ids.gid;_said=d.ids.said;_did=d.ids.did;}
@@ -2531,7 +2584,7 @@ renderNoteHints();
 updateNG();
 updateStratKPIs();
 drawFlowChart();
-setInterval(autosaveTick,90000);
+setInterval(autosaveTick,1000); // prüft jede Sekunde auf Änderungen (speichert nur, wenn sich etwas geändert hat)
 let _rsz;addEventListener('resize',()=>{clearTimeout(_rsz);_rsz=setTimeout(()=>{if(document.getElementById('page-vermogen').classList.contains('active'))drawLineChart();if(document.getElementById('page-buythedip').classList.contains('active'))renderDipMarket();},150)});
 </script>
 </body>
