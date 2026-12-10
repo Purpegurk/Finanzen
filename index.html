@@ -21,15 +21,21 @@
   --border:#E6E8EE;
   --border2:#D3D7E0;
   --ink:#0F1115;
-  --ink2:#5E6573;
-  --ink3:#9AA1AE;
+  --ink2:#535A68;
+  --ink3:#656C7A; /* gedämpfter Text: mind. 4.8:1 auf allen Flächen */
   --em:#0BA97B;
   --em-d:rgba(11,169,123,.10);
   --red:#E5484D;
   --red-d:rgba(229,72,77,.09);
   --amber:#E79A16;
   --amber-d:rgba(231,154,22,.11);
+  /* Textfarben für Status (Schrift auf Weiss oder auf der getönten Fläche); die kräftigen Farben oben bleiben für Balken, Punkte und Flächen */
+  --em-ink:#077556;
+  --amber-ink:#8F5600;
+  --red-ink:#B8262C;
   --blue:#3B7EFF;
+  --blue-d:rgba(59,126,255,.10);
+  --blue-ink:#1D57C7;
   --sb:232px;
   --r:16px;
   --r-sm:10px;
@@ -42,10 +48,12 @@
 }
 [data-dark]{
   --bg:#0B0D12;--surf:#13161D;--surf2:#181C25;--border:#232834;--border2:#313847;
-  --ink:#ECEFF4;--ink2:#9AA2B1;--ink3:#5F6778;
+  --ink:#ECEFF4;--ink2:#A6AEBC;--ink3:#858E9E;
   --em:#2BD49E;--em-d:rgba(43,212,158,.12);
   --red:#FF6369;--red-d:rgba(255,99,105,.12);
   --amber:#F5B544;--amber-d:rgba(245,181,68,.12);
+  --em-ink:#2BD49E;--amber-ink:#F5B544;--red-ink:#FF6369;
+  --blue-d:rgba(122,167,255,.14);--blue-ink:#7AA7FF; /* im Dunkeln sind die hellen Farben schon gut lesbar */
   --shadow:0 0 0 1px rgba(255,255,255,.01);
   --shadow-lg:0 24px 60px -12px rgba(0,0,0,.6);
   color-scheme:dark;
@@ -66,8 +74,9 @@ input,select,textarea,button{font:inherit;color:inherit}
 .sb-nav{flex:1;padding:6px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
 .ni{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--ink2);transition:background var(--tr),color var(--tr);user-select:none}
 .ni:hover{background:var(--surf2);color:var(--ink)}
-.ni.active{background:var(--em-d);color:var(--em)}
+.ni.active{background:var(--em-d);color:var(--em-ink)}
 .ni-ico{display:flex}
+.ni-morebtn,.more-sheet,.more-scrim{display:none}
 .sb-foot{padding:12px 10px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
 .sbtn{display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:8px 12px;border-radius:10px;font-size:13px;cursor:pointer;border:none;font-weight:500;width:100%;transition:all var(--tr)}
 .sbtn .ico{width:16px;height:16px}
@@ -78,7 +87,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 .sb-row{display:flex;gap:4px}
 .sb-row .sbtn{justify-content:center}
 #sync-time{font-size:11px;color:var(--ink3);padding:0 12px}
-#sync-time.ok{color:var(--ink2)}#sync-time.warn{color:var(--amber)}#sync-time.bad{color:var(--red);font-weight:600}
+#sync-time.ok{color:var(--ink2)}#sync-time.warn{color:var(--amber-ink)}#sync-time.bad{color:var(--red-ink);font-weight:600}
 #save-state{display:none}
 /* Sync-Fehlerbalken: bleibt stehen, bis er weggeklickt wird */
 .sync-bar{position:sticky;top:12px;z-index:40;display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:8px 8px 8px 16px;border-radius:12px;font-size:13px;font-weight:550;line-height:1.4;box-shadow:0 4px 16px rgba(16,24,40,.12)}
@@ -118,9 +127,26 @@ input,select,textarea,button{font:inherit;color:inherit}
 .kpi-s{font-size:12.5px;color:var(--ink2);margin-top:6px}
 .kpi.hero{background:linear-gradient(160deg,var(--surf) 0%,var(--surf) 55%,var(--em-d) 140%)}
 .tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;margin-top:8px}
-.tg{background:var(--em-d);color:var(--em)}
-.tr{background:var(--red-d);color:var(--red)}
-.ta{background:var(--amber-d);color:var(--amber)}
+.tg{background:var(--em-d);color:var(--em-ink)}
+.tr{background:var(--red-d);color:var(--red-ink)}
+.ta{background:var(--amber-d);color:var(--amber-ink)}
+.tb{background:var(--blue-d);color:var(--blue-ink)}
+.kpi .abar{height:6px;margin:10px 0 0}
+/* «Bin ich auf Kurs?» oben auf der Übersicht */
+.kurs{padding:18px 20px;margin-bottom:16px}
+.kurs-h{display:flex;align-items:center;gap:12px}
+.kurs-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;background:var(--em);box-shadow:0 0 0 4px var(--em-d)}
+.kurs.blau .kurs-dot{background:var(--blue);box-shadow:0 0 0 4px var(--blue-d)}
+.kurs.rot .kurs-dot{background:var(--red);box-shadow:0 0 0 4px var(--red-d)}
+.kurs-t{font-size:18px;font-weight:650;letter-spacing:-.01em;line-height:1.25;color:var(--em-ink)}
+.kurs.blau .kurs-t{color:var(--blue-ink)}.kurs.rot .kurs-t{color:var(--red-ink)}
+.kurs-s{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.kurs-list{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.kurs-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surf2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.4;color:var(--ink);cursor:pointer;transition:border-color var(--tr)}
+.kurs-row:hover{border-color:var(--border2)}
+.kurs-row .tag{margin-top:0;flex-shrink:0}
+.kurs-row .arr{margin-left:auto;padding-left:6px;color:var(--ink3);flex-shrink:0}
+.kurs-note{font-size:12px;color:var(--ink3);margin-top:10px}
 .tn{background:var(--surf2);color:var(--ink2);border:1px solid var(--border)}
 
 /* TABLE */
@@ -143,7 +169,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 
 /* ADD ROW */
 .add-row{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border-radius:var(--r-sm);border:1px dashed var(--border2);color:var(--ink3);cursor:pointer;font-size:13px;font-weight:500;background:none;transition:all var(--tr);width:100%;margin-top:12px}
-.add-row:hover{border-color:var(--em);color:var(--em);background:var(--em-d)}
+.add-row:hover{border-color:var(--em);color:var(--em-ink);background:var(--em-d)}
 
 .div{height:1px;background:var(--border);margin:16px 0}
 
@@ -152,7 +178,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 .ypt{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink2);transition:all var(--tr);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ypt:hover{color:var(--ink)}
 .ypt.active{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.10)}
-.ypt.danger{color:var(--red)}
+.ypt.danger{color:var(--red-ink)}
 
 /* SNAPSHOT ASSET ROWS */
 .asset-rows{display:flex;flex-direction:column}
@@ -188,7 +214,7 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .brow-bar{height:4px;background:var(--surf2);border-radius:2px;overflow:hidden}
 .brow-barfill{height:100%;border-radius:2px;transition:width .3s}
 .del-btn{color:var(--ink3);background:none;border:none;cursor:pointer;font-size:16px;line-height:1;padding:4px 6px;border-radius:6px;opacity:0;transition:opacity var(--tr),color var(--tr),background var(--tr)}
-.del-btn:hover{color:var(--red);background:var(--red-d)}
+.del-btn:hover{color:var(--red-ink);background:var(--red-d)}
 .brow:hover .del-btn,.arow:hover .del-btn,.principle:hover .del-btn,.goal-item:hover .del-btn,.dip-row:hover .del-btn,.note-row:hover .del-btn,.lstep:hover .del-btn,.snote-h:hover .del-btn,.s3row:hover .del-btn{opacity:1}
 @media (hover:none){.del-btn{opacity:.55}}
 
@@ -249,11 +275,11 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .acc-actions{display:flex;gap:4px;justify-content:flex-end}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surf2);color:var(--ink2);cursor:pointer;user-select:none;white-space:nowrap;transition:all var(--tr)}
 .chip:hover{color:var(--ink);border-color:var(--border2)}
-.chip.on{background:var(--em-d);color:var(--em);border-color:transparent}
-.chip.crypto.on{background:var(--amber-d);color:var(--amber)}
+.chip.on{background:var(--em-d);color:var(--em-ink);border-color:transparent}
+.chip.crypto.on{background:var(--amber-d);color:var(--amber-ink)}
 .ibtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;border:1px solid transparent;background:none;color:var(--ink2);cursor:pointer;transition:all var(--tr)}
 .ibtn:hover{background:var(--surf2);border-color:var(--border);color:var(--ink)}
-.ibtn.danger:hover{color:var(--red);background:var(--red-d);border-color:transparent}
+.ibtn.danger:hover{color:var(--red-ink);background:var(--red-d);border-color:transparent}
 .ibtn .ico{width:16px;height:16px}
 .acc-section{font-size:12px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;margin:22px 0 4px}
 .hint{font-size:12.5px;color:var(--ink2);line-height:1.6;background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
@@ -284,14 +310,14 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .inp{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:14px;background:var(--surf2);color:var(--ink);outline:none;transition:border-color var(--tr),box-shadow var(--tr)}
 .inp:focus{border-color:var(--em);box-shadow:0 0 0 3px var(--em-d)}
 .dlg-a{display:flex;gap:8px;margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
-.dlg-err{font-size:12.5px;color:var(--red);margin-top:10px}
+.dlg-err{font-size:12.5px;color:var(--red-ink);margin-top:10px}
 
 .donut-grid{display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:center}
 #donut-tooltip{position:fixed;z-index:998;background:var(--ink);color:var(--bg);font-size:12.5px;padding:8px 12px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:nowrap;box-shadow:var(--shadow-lg)}
 
 /* ÜBERSICHT / LIVE */
-.badge.live{background:var(--em-d);color:var(--em);border-color:transparent}
-.badge.warn{background:var(--amber-d);color:var(--amber);border-color:transparent}
+.badge.live{background:var(--em-d);color:var(--em-ink);border-color:transparent}
+.badge.warn{background:var(--amber-d);color:var(--amber-ink);border-color:transparent}
 .ovrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
 .ovrow:last-child{border-bottom:none}
 .ovrow .l{color:var(--ink2)}
@@ -304,9 +330,9 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .ahead span{color:var(--ink2);font-variant-numeric:tabular-nums}
 .asub{font-size:12px;color:var(--ink3);margin-bottom:14px}
 .note{font-size:12.5px;line-height:1.55;padding:10px 12px;border-radius:10px;background:var(--surf2);border:1px solid var(--border);color:var(--ink2);margin-top:10px}
-.note.ok{background:var(--em-d);border-color:transparent;color:var(--em)}
-.note.warn{background:var(--amber-d);border-color:transparent;color:var(--amber)}
-.note.bad{background:var(--red-d);border-color:transparent;color:var(--red)}
+.note.ok{background:var(--em-d);border-color:transparent;color:var(--em-ink)}
+.note.warn{background:var(--amber-d);border-color:transparent;color:var(--amber-ink)}
+.note.bad{background:var(--red-d);border-color:transparent;color:var(--red-ink)}
 .note a,.linkbtn{color:inherit;font-weight:600;cursor:pointer;text-decoration:underline;background:none;border:none;padding:0;font-size:inherit}
 .sb-group{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);padding:14px 12px 4px}
 .ytbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -315,7 +341,15 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .ytbl td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
 .ytbl tr:last-child td{border-bottom:none}
 .ytbl .fi{width:100px}
-.up{color:var(--em)}.dn{color:var(--red)}
+/* Jahrestabelle: eigener, seitlich wischbarer Bereich, die Seite selbst verschiebt sich nie.
+   Spalte «Jahr» bleibt links stehen; ein weicher Schatten am Rand zeigt, dass es weitergeht (verschwindet am Ende). */
+#year-table{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  background:
+    linear-gradient(to left,var(--surf) 40%,transparent) right/28px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 16%,transparent),transparent) right/12px 100% no-repeat scroll}
+.ytbl th:first-child,.ytbl td:first-child{position:sticky;left:0;z-index:1;background:var(--surf);padding-right:12px;box-shadow:inset -1px 0 0 var(--border)}
+.ytbl td{white-space:nowrap}
+.up{color:var(--em-ink)}.dn{color:var(--red-ink)}
 
 /* LEGENDE */
 .clegend{display:flex;gap:14px;font-size:12px;color:var(--ink2)}
@@ -329,10 +363,10 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 
 /* STRATEGIE: ZIELWERTE */
 .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.tset{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.tset{min-width:0;background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
 .tset-l{font-size:12.5px;color:var(--ink2);font-weight:500}
 .tset-v{display:flex;align-items:baseline;gap:6px;margin-top:6px}
-.tset-v .fi{width:84px;text-align:left;font-size:20px;font-weight:650;letter-spacing:-.02em;field-sizing:content;min-width:2ch;max-width:120px}
+.tset-v .fi{flex-shrink:0;width:84px;text-align:left;font-size:20px;font-weight:650;letter-spacing:-.02em;field-sizing:content;min-width:2ch;max-width:120px}
 #spass-max{width:40px}
 .tset-v span{font-size:12px;color:var(--ink3)}
 .tset-s{font-size:12px;margin-top:8px;color:var(--ink2)}
@@ -352,9 +386,9 @@ svg.ddchart{display:block;overflow:visible}
 .dlive{font-size:12.5px;color:var(--ink2)}
 .dip-row.hit{background:var(--red-d);border-radius:10px;padding-left:8px;padding-right:8px}
 .dst .badge{font-size:11.5px;padding:3px 9px}
-.badge.ok{background:var(--em-d);color:var(--em);border-color:transparent}
-.badge.wait{background:var(--amber-d);color:var(--amber);border-color:transparent}
-.badge.hitb{background:var(--red-d);color:var(--red);border-color:transparent}
+.badge.ok{background:var(--em-d);color:var(--em-ink);border-color:transparent}
+.badge.wait{background:var(--amber-d);color:var(--amber-ink);border-color:transparent}
+.badge.hitb{background:var(--red-d);color:var(--red-ink);border-color:transparent}
 .bsm.xs{font-size:12px;padding:5px 10px;border-radius:8px}
 
 /* RESPONSIVE */
@@ -372,7 +406,19 @@ svg.ddchart{display:block;overflow:visible}
   .sb-brand-sub{display:none}
   .sb-nav{flex-direction:row;overflow-x:auto;padding:6px 6px;gap:0;scrollbar-width:none}
   .sb-nav::-webkit-scrollbar{display:none}
-  .ni{flex-direction:column;gap:3px;padding:6px 4px;min-width:64px;flex:1 0 64px;font-size:10.5px;border-radius:10px}
+  .ni{flex-direction:column;gap:3px;padding:6px 2px;min-width:0;flex:1 1 auto;font-size:12px;border-radius:10px;white-space:nowrap}
+  .sb-nav{overflow:visible}
+  .ni-more{display:none}
+  .ni-morebtn{display:flex;border:none;background:none;font:inherit;font-size:12px;font-weight:500;color:var(--ink2)}
+  .ni-morebtn.active,.ni-morebtn[aria-expanded=true]{color:var(--em-ink)}
+  .ni-morebtn.active .ni-ico,.ni-morebtn[aria-expanded=true] .ni-ico{background:var(--em-d);border-radius:999px}
+  .more-scrim:not([hidden]){display:block;position:fixed;inset:0;z-index:48;background:rgba(0,0,0,.28)}
+  .more-sheet:not([hidden]){display:block;position:fixed;left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:49;background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:6px 12px 12px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  .more-h{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);padding:10px 4px 6px}
+  .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .more-i{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--surf2);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;text-align:left}
+  .more-i.active{background:var(--em-d);border-color:transparent;color:var(--em-ink)}
+  .sb-foot #trk-btn,.sb-foot .sb-row{display:none}
   .ni.active{background:none}
   .ni.active .ni-ico{background:var(--em-d);border-radius:999px}
   .ni-ico{padding:3px 12px}
@@ -423,7 +469,7 @@ svg.ddchart{display:block;overflow:visible}
 }
 /* Testmodus-Hinweis (nur in der lokalen Testkopie sichtbar) */
 .test-badge{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;pointer-events:none;
-  background:#C62828;color:#fff;font:700 11px/1 var(--sans);letter-spacing:.06em;padding:5px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
+  background:#C62828;color:#fff;font:700 11px/1 var(--sans);letter-spacing:.04em;padding:5px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -447,6 +493,7 @@ svg.ddchart{display:block;overflow:visible}
   <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 12h14m-4-4 4 4-4 4"/><path d="M20 5v14"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
   <symbol id="i-logo" viewBox="0 0 24 24"><path d="M3 17.5 9 11.5l4 4L20.5 8"/><path d="M14.5 8h6v6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M5 3v5h5M19 21v-5h-5"/></symbol>
@@ -464,11 +511,12 @@ svg.ddchart{display:block;overflow:visible}
     <div class="ni" data-page="budget" onclick="goTo('budget',this)"><span class="ni-ico"><svg class="ico"><use href="#i-budget"/></svg></span><span>Budget</span></div>
     <div class="ni" data-page="strategie" onclick="goTo('strategie',this)"><span class="ni-ico"><svg class="ico"><use href="#i-strat"/></svg></span><span>Strategie</span></div>
     <div class="ni" data-page="ziele" onclick="goTo('ziele',this)"><span class="ni-ico"><svg class="ico"><use href="#i-goal"/></svg></span><span>Ziele</span></div>
-    <div class="ni" data-page="konten" onclick="goTo('konten',this)"><span class="ni-ico"><svg class="ico"><use href="#i-acc"/></svg></span><span>Konten</span></div>
+    <div class="ni ni-more" data-page="konten" onclick="goTo('konten',this)"><span class="ni-ico"><svg class="ico"><use href="#i-acc"/></svg></span><span>Konten</span></div>
     <div class="sb-group">Werkzeuge</div>
-    <div class="ni" data-page="saeule3a" onclick="goTo('saeule3a',this)"><span class="ni-ico"><svg class="ico"><use href="#i-bank"/></svg></span><span>Säule 3a</span></div>
-    <div class="ni" data-page="buythedip" onclick="goTo('buythedip',this)"><span class="ni-ico"><svg class="ico"><use href="#i-dip"/></svg></span><span>Buy the Dip</span></div>
-    <div class="ni" data-page="notizen" onclick="goTo('notizen',this)"><span class="ni-ico"><svg class="ico"><use href="#i-note"/></svg></span><span>Notizen</span></div>
+    <div class="ni ni-more" data-page="saeule3a" onclick="goTo('saeule3a',this)"><span class="ni-ico"><svg class="ico"><use href="#i-bank"/></svg></span><span>Säule 3a</span></div>
+    <div class="ni ni-more" data-page="buythedip" onclick="goTo('buythedip',this)"><span class="ni-ico"><svg class="ico"><use href="#i-dip"/></svg></span><span>Buy the Dip</span></div>
+    <div class="ni ni-more" data-page="notizen" onclick="goTo('notizen',this)"><span class="ni-ico"><svg class="ico"><use href="#i-note"/></svg></span><span>Notizen</span></div>
+    <button type="button" class="ni ni-morebtn" id="more-btn" onclick="toggleMore()" aria-expanded="false" aria-controls="more-sheet"><span class="ni-ico"><svg class="ico"><use href="#i-more"/></svg></span><span>Mehr</span></button>
   </div>
   <div class="sb-foot">
     <button class="sbtn sbtn-em" id="save-btn" onclick="saveAll()" title="Speichern"><svg class="ico"><use href="#i-save"/></svg><span id="save-btn-lbl">Speichern</span><span id="save-state"></span></button>
@@ -482,6 +530,23 @@ svg.ddchart{display:block;overflow:visible}
     </div>
   </div>
 </nav>
+<!-- Handy: «Mehr»-Feld über der unteren Leiste -->
+<div class="more-scrim" id="more-scrim" onclick="toggleMore(false)" hidden></div>
+<div class="more-sheet" id="more-sheet" role="dialog" aria-label="Weitere Seiten und Einstellungen" hidden>
+  <div class="more-h">Seiten</div>
+  <div class="more-grid">
+    <button type="button" class="more-i" data-page="konten" onclick="goTo('konten');toggleMore(false)"><svg class="ico"><use href="#i-acc"/></svg>Konten</button>
+    <button type="button" class="more-i" data-page="saeule3a" onclick="goTo('saeule3a');toggleMore(false)"><svg class="ico"><use href="#i-bank"/></svg>Säule 3a</button>
+    <button type="button" class="more-i" data-page="buythedip" onclick="goTo('buythedip');toggleMore(false)"><svg class="ico"><use href="#i-dip"/></svg>Buy the Dip</button>
+    <button type="button" class="more-i" data-page="notizen" onclick="goTo('notizen');toggleMore(false)"><svg class="ico"><use href="#i-note"/></svg>Notizen</button>
+  </div>
+  <div class="more-h">Einstellungen</div>
+  <div class="more-grid">
+    <button type="button" class="more-i" onclick="toggleMore(false);openTrackerDialog()"><svg class="ico"><use href="#i-link"/></svg>Tracker</button>
+    <button type="button" class="more-i" onclick="exportBackup()"><svg class="ico"><use href="#i-dl"/></svg>Backup</button>
+    <button type="button" class="more-i" onclick="toggleTheme()"><svg class="ico" id="tico2"><use href="#i-moon"/></svg><span id="tlbl2">Dunkel</span></button>
+  </div>
+</div>
 
 <div class="main">
 <div id="sync-bar" class="sync-bar" role="alert" hidden><span id="sync-bar-msg"></span><button class="linkbtn" id="sync-bar-btn" onclick="openTokenDialog()">Token prüfen</button><button class="sync-bar-x" onclick="hideSyncBar()" aria-label="Meldung schliessen" title="Meldung schliessen">×</button></div>
@@ -492,6 +557,7 @@ svg.ddchart{display:block;overflow:visible}
     <div><div class="pt">Übersicht</div><div class="ps" id="ov-sub">Bin ich auf Kurs?</div></div>
     <button class="bsm bsm-ghost" onclick="loadTracker()"><svg class="ico"><use href="#i-refresh"/></svg>Live-Werte aktualisieren</button>
   </div>
+  <div id="ov-kurs"></div>
   <div id="ov-banner"></div>
   <div class="g4" id="ov-kpis" style="margin-bottom:16px"></div>
   <div class="g2" style="margin-bottom:16px;align-items:start">
@@ -576,7 +642,7 @@ svg.ddchart{display:block;overflow:visible}
     <div class="card kpi">
       <div class="kpi-l">Sparquote</div>
       <div class="kpi-v" id="b-sq">–</div>
-      <div class="kpi-s">Investitionen / Lohn</div>
+      <div class="kpi-s" id="b-sq-s">Investitionen / Lohn</div>
     </div>
   </div>
 
@@ -647,7 +713,7 @@ svg.ddchart{display:block;overflow:visible}
 
 <!-- ═══ STRATEGIE ═══ -->
 <div class="page" id="page-strategie">
-  <div class="ph"><div><div class="pt">Strategie</div><div class="ps">Deine Regeln und Zielwerte · die aktuellen Zahlen dazu zeigt die <button class="linkbtn" style="color:var(--em)" onclick="goTo('uebersicht')">Übersicht</button></div></div></div>
+  <div class="ph"><div><div class="pt">Strategie</div><div class="ps">Deine Regeln und Zielwerte · die aktuellen Zahlen dazu zeigt die <button class="linkbtn" style="color:var(--em-ink)" onclick="goTo('uebersicht')">Übersicht</button></div></div></div>
 
   <div class="card cp" style="margin-bottom:16px">
     <div class="clabel">Zielwerte</div>
@@ -669,8 +735,9 @@ svg.ddchart{display:block;overflow:visible}
         <div class="tset-s" id="ts-pv">–</div>
       </div>
       <div class="tset">
-        <div class="tset-l">Investieren mindestens</div>
-        <div class="tset-v"><input class="fi" type="text" inputmode="decimal" id="min-inv" value="1'500" onfocus="this.select()" onchange="setMinInvest(parseNum(this.value))"><span>CHF / Monat</span></div>
+        <div class="tset-l">Sparen pro Monat</div>
+        <div class="tset-v"><input class="fi" type="text" inputmode="decimal" id="min-inv" value="1'500" onfocus="this.select()" onchange="setMinInvest(parseNum(this.value))" aria-label="Pflicht: mindestens CHF pro Monat"><span>CHF Pflicht</span></div>
+        <div class="tset-v"><input class="fi" type="text" inputmode="decimal" id="spar-ziel" value="30" onfocus="this.select()" onchange="setSparZiel(parseNum(this.value))" aria-label="Ziel: Prozent des Lohns"><span>% Ziel</span></div>
         <div class="tset-s" id="ts-inv">–</div>
       </div>
     </div>
@@ -730,7 +797,7 @@ svg.ddchart{display:block;overflow:visible}
     <div class="dlg-t" id="token-t">GitHub Sync</div>
     <div class="dlg-b">Dein Token wird <strong>nur in deinem Browser</strong> gespeichert, nie im Code.
       Daten liegen im <strong>privaten</strong> Repo «<span class="gh-repo-name">Finanzen-Daten</span>».
-      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--em);text-decoration:none;font-weight:550">Token erstellen →</a>
+      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--em-ink);text-decoration:none;font-weight:550">Token erstellen →</a>
       <div style="margin-top:8px;font-size:12px">Fine-grained Token · Repository access: nur «<span class="gh-repo-name">Finanzen-Daten</span>» · Permissions: Contents = Read and write</div></div>
     <div class="dlg-f"><input id="token-input" class="inp" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" style="font-family:var(--mono);font-size:13px" onkeydown="if(event.key==='Enter')connectToken()"></div>
     <div id="token-error" class="dlg-err" style="display:none"></div>
@@ -760,7 +827,7 @@ svg.ddchart{display:block;overflow:visible}
 // Konten sind jetzt Daten (nicht mehr fest im Code): hinzufügen, umbenennen,
 // archivieren, übertragen und löschen über die Seite «Konten».
 // invest = zählt als «Investiert»; crypto = zählt für den Krypto-Anteil.
-const APP_VERSION=10; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder übernommen; 9: Feld zieleYear; 10: Abgleich über SHA statt Uhrzeit)
+const APP_VERSION=10; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder übernommen; 9: Feld zieleYear; 10: Abgleich über SHA statt Uhrzeit, strategy.sparZiel)
 let _outdated=false;
 const DEFAULT_ACCOUNTS=[];
 // Rollen für Liquiditätskonten
@@ -809,7 +876,7 @@ let DIPS=[];
 let _did=1;
 let STRAT_RULES=[];
 let NOTE_HINTS=[];
-let STRATEGY={spassMax:15,dipSymbol:'VT',minInvest:1500};
+let STRATEGY={spassMax:15,dipSymbol:'VT',minInvest:1500,sparZiel:30}; // Standardwerte; deine eigenen Werte liegen in den Daten (strategy)
 
 // ══════════════════════════════════════════
 // HELPERS
@@ -882,7 +949,8 @@ async function delConfirm(arr,idx,renderFn){
 // ══════════════════════════════════════════
 function goTo(id,el){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.ni').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
+  document.querySelectorAll('.ni,.more-i').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
+  document.getElementById('more-btn').classList.toggle('active',['konten','saeule3a','buythedip','notizen'].includes(id));
   document.getElementById('page-'+id).classList.add('active');
   window.scrollTo({top:0});
   if(id==='konten')renderAccounts();
@@ -899,10 +967,16 @@ function goTo(id,el){
 // THEME
 // ══════════════════════════════════════════
 let dark=false;
+function toggleMore(open){
+  const sh=document.getElementById('more-sheet'),b=document.getElementById('more-btn');
+  if(open===undefined)open=sh.hidden;
+  sh.hidden=!open;document.getElementById('more-scrim').hidden=!open;b.setAttribute('aria-expanded',open);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('more-sheet').hidden)toggleMore(false)});
 function setThemeUI(){
   dark?document.body.setAttribute('data-dark',''):document.body.removeAttribute('data-dark');
-  document.getElementById('tlbl').textContent=dark?'Hell':'Dunkel';
-  document.querySelector('#tico use').setAttribute('href',dark?'#i-sun':'#i-moon');
+  ['tlbl','tlbl2'].forEach(i=>document.getElementById(i).textContent=dark?'Hell':'Dunkel');
+  document.querySelectorAll('#tico use,#tico2 use').forEach(u=>u.setAttribute('href',dark?'#i-sun':'#i-moon'));
   const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0B0D12':'#F4F5F7');
 }
 function toggleTheme(){
@@ -1315,7 +1389,7 @@ function applyState(d,opts={}){
     if(!d.accounts.length&&ACCOUNTS.length&&!opts.undo)setTimeout(askEmptyAccounts,0); // erst fragen, Konten vorerst behalten
     else ACCOUNTS=d.accounts.map(normAcc);
   }
-  if(d.strategy&&typeof d.strategy==='object')STRATEGY={spassMax:15,dipSymbol:'VT',minInvest:1500,...d.strategy};
+  if(d.strategy&&typeof d.strategy==='object')STRATEGY={spassMax:15,dipSymbol:'VT',minInvest:1500,sparZiel:30,...d.strategy};
   ensureAccountsFromSnapshots();
   if(d.budget)BUDGET=d.budget;
   if(d.principles)PRINCIPLES=d.principles;
@@ -1961,6 +2035,19 @@ function setInflow(i,v){
   renderYearTable();renderKPIs();renderOverview();
 }
 const monthlyInvest=()=>BUDGET.filter(b=>b.cat==='invest').reduce((t,b)=>t+(b.amount||0),0);
+// Sparquote: alles unter «Investieren & Sparen» (inkl. Säule 3a) geteilt durch den Netto-Monatslohn (ohne 13. Monatslohn: der ist für Steuern und anderes reserviert).
+// Rot = unter dem Mindestbetrag · Blau = Mindestbetrag erfüllt, Ziel-% noch nicht · Grün = Ziel-% erreicht.
+function sparStatus(){
+  const lohn=salary(),inv=monthlyInvest(),min=STRATEGY.minInvest||0,ziel=STRATEGY.sparZiel||0;
+  const sq=lohn?inv/lohn*100:0;
+  let c,t;
+  if(inv<min){c='tr';t='Unter CHF '+fmt(min);}
+  else if(ziel&&(!lohn||sq<ziel)){c='tb';t='Pflicht erfüllt';}
+  else{c='tg';t='Ziel erreicht';}
+  return {lohn,inv,sq,min,ziel,c,t,p:ziel?Math.min(100,sq/ziel*100):100};
+}
+const statusCol=c=>c==='tr'?'var(--red-ink)':c==='tb'?'var(--blue-ink)':c==='ta'?'var(--amber-ink)':'var(--em-ink)';
+const sparBar=S=>S.c==='tb'&&S.lohn?`<div class="abar" title="${S.sq.toFixed(1)} % von ${S.ziel} %"><i style="width:${S.p}%;background:var(--blue)"></i></div>`:'';
 function renderYearTable(){
   const el=document.getElementById('year-table');if(!el)return;
   const rows=yearRows();
@@ -1972,14 +2059,57 @@ function renderYearTable(){
       <td class="${r.ret==null?'':r.ret>=0?'up':'dn'}">${r.ret==null?'–':sg(r.ret)}</td><td class="${r.pct==null?'':r.pct>=0?'up':'dn'}">${r.pct==null?'–':(r.pct>=0?'+':'−')+Math.abs(r.pct).toFixed(1)+' %'}</td><td title="Veränderung gegenüber Vorjahr: ${sg(r.dCash)}">${fmt(r.cash)}</td></tr>`).join('')+`</tbody></table>`;
 }
 
+// «Bin ich auf Kurs?» · wichtige Punkte (verletzt = nicht auf Kurs): Sparen, Budget, Spass-Topf
+// offene Punkte (zählen, halten aber nicht vom Kurs ab): Notgroschen, Pulverreserve, ausgelöste Dip-Tranchen
+// Fehlt eine Angabe, wird der Punkt übersprungen («nicht bewertet»).
+function kursCheck(){
+  const items=[],skip=[];
+  const add=(hart,text,page)=>items.push({hart,text,page});
+  const S=sparStatus();
+  if(S.min>0||S.lohn){ if(S.c==='tr')add(true,`Sparen: CHF ${fmt(S.inv)} / Monat, Pflicht sind CHF ${fmt(S.min)} (noch CHF ${fmt(S.min-S.inv)}).`,'budget'); }
+  else skip.push('Sparen');
+  const sal=salary(),tot=BUDGET.reduce((t,b)=>t+(b.amount||0),0);
+  if(sal){ if(tot>sal)add(true,`Budget: Die Ausgaben sind CHF ${fmt(tot-sal)} höher als der Monatslohn.`,'budget'); }
+  else skip.push('Budget');
+  const A=allocation(),max=STRATEGY.spassMax||15;
+  if(A.inv){const sp=A.spass/A.inv*100; if(sp>max)add(true,`Spass-Topf: ${sp.toFixed(1)} % der Anlagen, Grenze ${max} %.`,'strategie');}
+  else skip.push('Spass-Topf');
+  const Lq=liquidity(),ngZ=parseNum(document.getElementById('ng-ziel').value)||0;
+  if(ngZ){ if(Lq.ng<ngZ)add(false,`Notgroschen: noch CHF ${fmt(ngZ-Lq.ng)} bis zum Ziel.`,'strategie'); }
+  else skip.push('Notgroschen');
+  const dipSum=DIPS.filter(d=>d.status!=='Ausgeführt').reduce((t,d)=>t+(d.amount||0),0);
+  if(dipSum&&Lq.pv<dipSum)add(false,`Pulverreserve: Für die offenen Dip-Tranchen fehlen noch CHF ${fmt(dipSum-Lq.pv)}.`,'buythedip');
+  const hits=DIPS.filter(d=>dipState(d).k==='hit');
+  if(hits.length)add(false,`Buy the Dip: ${hits.length===1?'Eine Tranche ist':hits.length+' Tranchen sind'} ausgelöst. Jetzt nach Plan kaufen.`,'buythedip');
+  return {items,skip,hart:items.filter(i=>i.hart).length,offen:items.filter(i=>!i.hart).length};
+}
+function renderKurs(){
+  const el=document.getElementById('ov-kurs');if(!el)return;
+  const K=kursCheck(),n=(k,e,m)=>k+' '+(k===1?e:m);
+  const cls=K.hart?'rot':K.offen?'blau':'gruen';
+  const titel=K.hart?'Nicht auf Kurs · '+n(K.hart,'wichtiger Punkt','wichtige Punkte')+(K.offen?', '+K.offen+' offen':'')
+    :K.offen?'Auf Kurs · '+n(K.offen,'Punkt offen','Punkte offen'):'Auf Kurs';
+  const bewertet=3-K.skip.filter(x=>['Sparen','Budget','Spass-Topf'].includes(x)).length;
+  const sub=bewertet?`${bewertet-K.hart} von ${bewertet} wichtigen Punkten erfüllt`:'Noch zu wenige Angaben für eine Bewertung';
+  const alt=[];
+  if(!trk.url())alt.push('Tracker nicht verbunden');else if(LIVE&&LIVE.err)alt.push('Tracker nicht erreichbar');
+  if(!getGHToken())alt.push('kein GitHub-Sync');
+  const rows=K.items.sort((a,b)=>b.hart-a.hart).map(i=>`<button type="button" class="kurs-row" onclick="goTo('${i.page}')"><span class="tag ${i.hart?'tr':'tb'}">${i.hart?'Wichtig':'Offen'}</span><span>${esc(i.text)}</span><span class="arr" aria-hidden="true">→</span></button>`).join('');
+  el.innerHTML=`<div class="card kurs ${cls}" role="status">
+    <div class="kurs-h"><span class="kurs-dot" aria-hidden="true"></span><div><div class="kurs-t">${titel}</div><div class="kurs-s">${sub}</div></div></div>
+    ${rows?`<div class="kurs-list">${rows}</div>`:''}
+    ${K.skip.length||alt.length?`<div class="kurs-note">${K.skip.length?'Nicht bewertet (Angabe fehlt): '+K.skip.join(', ')+'.':''}${K.skip.length&&alt.length?' ':''}${alt.length?'Zahlen evtl. nicht aktuell: '+alt.join(', ')+'.':''}</div>`:''}
+  </div>`;
+}
 function renderOverview(){
+  renderKurs();
   const kp=document.getElementById('ov-kpis');if(!kp)return;
   const A=allocation(),Lq=liquidity(),max=STRATEGY.spassMax||15;
   const s=A.snap,live=!!(LIVE&&LIVE.at)&&A.isCur&&!!s.liveAt;
   // Gewinn auf Anlagen seit Einstieg (nur live verknüpfte Konten mit Einstand)
   let gv=0,gc=0;
   if(A.isCur)ACCOUNTS.forEach(a=>{if(a.archived)return;const l=liveFor(a);if(l&&l.ok&&l.cost>0){gv+=l.value;gc+=l.cost;}});
-  const sal=salary(),inv=monthlyInvest(),sq=sal?inv/sal*100:0;
+  const S=sparStatus();
   const sp=A.inv?A.spass/A.inv*100:0,st=spassStatus(sp,max);
   const tm=s.liveAt?new Date(s.liveAt).toLocaleString('de-CH',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   document.getElementById('ov-sub').textContent=live?'Anlagen live vom Tracker · Stand '+tm:'Stand '+s.label+(LIVE&&LIVE.at?'':' · Tracker nicht verbunden');
@@ -1987,7 +2117,7 @@ function renderOverview(){
     {l:'Gesamtvermögen',v:'CHF '+fmt(A.total),hero:true,s:live?'davon CHF '+fmt(A.inv)+' angelegt':'Jahr '+esc(s.label),tag:live?'<span class="tag tg">live</span>':''},
     gc>0?{l:'Gewinn auf Anlagen',v:(gv-gc>=0?'+':'−')+'CHF '+fmt(Math.abs(gv-gc)),s:'seit Einstieg · Einstand CHF '+fmt(gc),tag:`<span class="tag ${gv>=gc?'tg':'tr'}">${(gv>=gc?'+':'−')+Math.abs((gv-gc)/gc*100).toFixed(1)} %</span>`}
         :{l:'Gewinn auf Anlagen',v:'–',s:'Tracker verbinden, um den Einstand zu sehen'},
-    {l:'Sparquote',v:sq.toFixed(1)+' %',s:'CHF '+fmt(inv)+' / Monat investiert'+(STRATEGY.minInvest?' · Ziel '+fmt(STRATEGY.minInvest):''),tag:sal?`<span class="tag ${sq>=40?'tg':sq>=20?'ta':'tr'}">${sq>=40?'Sehr gut':sq>=20?'Solide':'Tief'}</span>`:''},
+    {l:'Sparquote',v:S.lohn?S.sq.toFixed(1)+' %':'–',s:'CHF '+fmt(S.inv)+' / Monat'+(S.min?' · Pflicht '+fmt(S.min):'')+(S.ziel?' · Ziel '+S.ziel+' %':'')+(S.lohn?'':' · Monatslohn im Budget eintragen'),tag:`<span class="tag ${S.c}">${S.t}</span>`+sparBar(S)},
     {l:'Spass-Topf',v:sp.toFixed(1)+' %',s:'Krypto + Einzelaktien · max. '+max+' %',tag:`<span class="tag ${st.c}">${st.t}</span>`},
   ].map(k=>`<div class="card kpi${k.hero?' hero':''}"><div class="kpi-l">${k.l}</div><div class="kpi-v">${k.v}</div>${k.tag||''}<div class="kpi-s">${k.s}</div></div>`).join('');
 
@@ -2057,7 +2187,7 @@ function renderOverview(){
   document.getElementById('ov-goals').innerHTML=n?
     `<div class="ahead"><strong>${dn} von ${n} erreicht</strong><span>${Math.round(dn/n*100)} %</span></div><div class="abar"><i style="width:${dn/n*100}%;background:var(--em)"></i></div>`+
     GOALS.filter(g=>!goalDone(g)).slice(0,4).map(g=>{const pr=goalProgress(g);return `<div class="ovrow"><span class="l">${esc(g.text)}</span><span class="v" style="color:${pr&&pr.v!=null?'var(--ink)':'var(--ink3)'}">${pr&&pr.v!=null?pctTxt(pr.pct):'offen'}</span></div>`}).join('')+
-    `<div style="margin-top:10px"><button class="linkbtn" style="color:var(--em)" onclick="goTo('ziele')">Alle Ziele →</button></div>`
+    `<div style="margin-top:10px"><button class="linkbtn" style="color:var(--em-ink)" onclick="goTo('ziele')">Alle Ziele →</button></div>`
     :'<div class="asub">Noch keine Ziele. <button class="linkbtn" onclick="goTo(\'ziele\')">Ziel erfassen</button></div>';
 
   // Datenstand
@@ -2164,14 +2294,14 @@ function recalcBudget(){
   const sal=salary();
   const tot=BUDGET.reduce((s,b)=>s+b.amount,0);
   const buf=sal-tot;
-  const investAmt=BUDGET.filter(b=>b.cat==='invest').reduce((s,b)=>s+b.amount,0);
-  const sqActual=(sal?investAmt/sal*100:0).toFixed(1);
+  const S=sparStatus();
   document.getElementById('b-out').textContent=fmt(tot);
   document.getElementById('b-buf').textContent=(buf>=0?'+':'')+fmt(buf);
   document.getElementById('b-buf').style.color=buf>=0?'var(--em)':'var(--red)';
   document.getElementById('b-buf-s').textContent=buf>=0?'Puffer':'Defizit';
-  document.getElementById('b-sq').textContent=sqActual+'%';
-  document.getElementById('b-sq').style.color=parseFloat(sqActual)>=40?'var(--em)':'var(--amber)';
+  document.getElementById('b-sq').textContent=S.lohn?S.sq.toFixed(1)+' %':'–';
+  document.getElementById('b-sq').style.color=statusCol(S.c);
+  document.getElementById('b-sq-s').innerHTML=`<span style="color:${statusCol(S.c)};font-weight:600">${S.t}</span> · vom Monatslohn`+sparBar(S);
 }
 
 // ══════════════════════════════════════════
@@ -2567,19 +2697,21 @@ function addStratNote(){STRAT_NOTE_ENTRIES.push({title:'Neue Notiz',text:'',_ope
 function updateStratKPIs(){
   if(!document.getElementById('ts-spass'))return;
   const A=allocation(),max=STRATEGY.spassMax||15,sp=A.inv?A.spass/A.inv*100:0,st=spassStatus(sp,max);
-  const col=c=>c==='tr'?'var(--red)':c==='ta'?'var(--amber)':'var(--em)';
+  const col=c=>c==='tr'?'var(--red-ink)':c==='ta'?'var(--amber-ink)':'var(--em-ink)';
   const mx=document.getElementById('spass-max');if(mx&&document.activeElement!==mx)mx.value=fmtIn(max);
   const mi=document.getElementById('min-inv');if(mi&&document.activeElement!==mi)mi.value=fmtIn(STRATEGY.minInvest||0);
   document.getElementById('ts-spass').innerHTML=`<span style="color:${col(st.c)}">aktuell ${sp.toFixed(1)} % · ${st.t}</span>`;
   const L=liquidity();
   const ngZ=parseNum(document.getElementById('ng-ziel').value)||0,pvZ=parseNum(document.getElementById('pv-amt').value)||0;
-  document.getElementById('ts-ng').innerHTML=L.hasNg?`<span style="color:${L.ng>=ngZ?'var(--em)':'var(--amber)'}">aktuell CHF ${fmt(L.ng)}${ngZ?' · '+Math.floor(L.ng/ngZ*100)+' %':''}</span>`:'<span style="color:var(--ink3)">noch kein Konto mit Rolle «Notgroschen»</span>';
+  document.getElementById('ts-ng').innerHTML=L.hasNg?`<span style="color:${L.ng>=ngZ?'var(--em-ink)':'var(--amber-ink)'}">aktuell CHF ${fmt(L.ng)}${ngZ?' · '+Math.floor(L.ng/ngZ*100)+' %':''}</span>`:'<span style="color:var(--ink3)">noch kein Konto mit Rolle «Notgroschen»</span>';
   const dipSum=DIPS.filter(d=>d.status!=='Ausgeführt').reduce((t,d)=>t+(d.amount||0),0);
-  document.getElementById('ts-pv').innerHTML=(L.hasPv?`<span style="color:${L.pv>=pvZ?'var(--em)':'var(--amber)'}">aktuell CHF ${fmt(L.pv)}</span>`:'<span style="color:var(--ink3)">noch kein Konto mit Rolle «Pulverreserve»</span>')+(dipSum?` · Tranchen CHF ${fmt(dipSum)}`:'');
-  const inv=monthlyInvest(),mn=STRATEGY.minInvest||0;
-  document.getElementById('ts-inv').innerHTML=`<span style="color:${inv>=mn?'var(--em)':'var(--amber)'}">laut Budget CHF ${fmt(inv)} / Monat</span>`;
+  document.getElementById('ts-pv').innerHTML=(L.hasPv?`<span style="color:${L.pv>=pvZ?'var(--em-ink)':'var(--amber-ink)'}">aktuell CHF ${fmt(L.pv)}</span>`:'<span style="color:var(--ink3)">noch kein Konto mit Rolle «Pulverreserve»</span>')+(dipSum?` · Tranchen CHF ${fmt(dipSum)}`:'');
+  const sz=document.getElementById('spar-ziel');if(sz&&document.activeElement!==sz)sz.value=fmtIn(STRATEGY.sparZiel||0);
+  const S=sparStatus();
+  document.getElementById('ts-inv').innerHTML=`<span style="color:${statusCol(S.c)}">laut Budget CHF ${fmt(S.inv)} / Monat${S.lohn?' · '+S.sq.toFixed(1)+' %':''} · ${S.t}</span>`+sparBar(S);
 }
-function setMinInvest(v){if(v!=null&&v>=0){STRATEGY.minInvest=v;}updateStratKPIs();renderOverview();}
+function setMinInvest(v){if(v!=null&&v>=0){STRATEGY.minInvest=v;}updateStratKPIs();renderOverview();recalcBudget();}
+function setSparZiel(v){if(v!=null&&v>=0&&v<=100){STRATEGY.sparZiel=v;}updateStratKPIs();renderOverview();recalcBudget();}
 function setSpassMax(v){const n=parseFloat(v);if(isFinite(n)&&n>=0&&n<=100){STRATEGY.spassMax=n;}updateStratKPIs();renderOverview();}
 
 // ══════════════════════════════════════════
