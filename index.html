@@ -339,7 +339,8 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .ytbl th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);text-align:right;padding:0 8px 8px;border-bottom:1px solid var(--border)}
 .ytbl th:first-child,.ytbl td:first-child{text-align:left}
 .ytbl td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
-.ytbl tr:last-child td{border-bottom:none}
+.ytbl tbody tr:last-child td{border-bottom:none}
+.ytbl .ytot td{font-weight:650;border-top:1px solid var(--border2);border-bottom:none}
 .ytbl .fi{width:100px}
 /* Jahrestabelle: eigener, seitlich wischbarer Bereich, die Seite selbst verschiebt sich nie.
    Spalte «Jahr» bleibt links stehen; ein weicher Schatten am Rand zeigt, dass es weitergeht (verschwindet am Ende). */
@@ -2048,6 +2049,15 @@ function sparStatus(){
 }
 const statusCol=c=>c==='tr'?'var(--red-ink)':c==='tb'?'var(--blue-ink)':c==='ta'?'var(--amber-ink)':'var(--em-ink)';
 const sparBar=S=>S.c==='tb'&&S.lohn?`<div class="abar" title="${S.sq.toFixed(1)} % von ${S.ziel} %"><i style="width:${S.p}%;background:var(--blue)"></i></div>`:'';
+// Gewinn über den ganzen Zeitraum = Summe der Marktrendite aller Jahre (Buchgewinn und Realisiertes, ohne Einzahlungen).
+// Eingesetzt = Anlagen am Ende des Startjahres + alle Einzahlungen seither.
+function totalGain(){
+  const all=yearRows(),rows=all.filter(r=>!r.first);
+  if(!rows.length)return null;
+  const ret=rows.reduce((t,r)=>t+(r.ret||0),0),inflow=rows.reduce((t,r)=>t+(r.inflow||0),0),d=rows.reduce((t,r)=>t+r.d,0);
+  const einsatz=all[0].inv+inflow;
+  return {ret,inflow,d,start:all[0].s.label,einsatz,pct:einsatz>0?ret/einsatz*100:null,missing:rows.filter(r=>r.ret==null).map(r=>r.s.label)};
+}
 function renderYearTable(){
   const el=document.getElementById('year-table');if(!el)return;
   const rows=yearRows();
@@ -2056,7 +2066,9 @@ function renderYearTable(){
     rows.map(r=>r.first?`<tr><td>${esc(r.s.label)}</td><td>${fmt(r.inv)}</td><td colspan="4" style="color:var(--ink3);text-align:right">Startjahr</td><td>${fmt(r.cash)}</td></tr>`:
     `<tr><td>${esc(r.s.label)}${r.s.liveAt&&r.s===currentSnap()?' <span class="badge live">live</span>':''}</td><td>${fmt(r.inv)}</td><td class="${r.d>=0?'up':'dn'}">${sg(r.d)}</td>
       <td><input class="fi" type="text" inputmode="decimal" value="${typeof r.s.inflow==='number'?fmtIn(r.s.inflow):''}" onfocus="this.select()" placeholder="${r.auto?fmt(r.inflow)+' (auto)':'z. B. '+fmt(monthlyInvest()*12)}" onchange="setInflow(${r.i},this.value)" title="${r.auto?'Automatisch aus dem Einstand der Anlagen – eigener Wert überschreibt':'Neues Geld in die Anlagen dieses Jahres (CHF), ohne Umschichtungen'}"></td>
-      <td class="${r.ret==null?'':r.ret>=0?'up':'dn'}">${r.ret==null?'–':sg(r.ret)}</td><td class="${r.pct==null?'':r.pct>=0?'up':'dn'}">${r.pct==null?'–':(r.pct>=0?'+':'−')+Math.abs(r.pct).toFixed(1)+' %'}</td><td title="Veränderung gegenüber Vorjahr: ${sg(r.dCash)}">${fmt(r.cash)}</td></tr>`).join('')+`</tbody></table>`;
+      <td class="${r.ret==null?'':r.ret>=0?'up':'dn'}">${r.ret==null?'–':sg(r.ret)}</td><td class="${r.pct==null?'':r.pct>=0?'up':'dn'}">${r.pct==null?'–':(r.pct>=0?'+':'−')+Math.abs(r.pct).toFixed(1)+' %'}</td><td title="Veränderung gegenüber Vorjahr: ${sg(r.dCash)}">${fmt(r.cash)}</td></tr>`).join('')+`</tbody>`+
+    (()=>{const G=totalGain();if(!G||rows.length<3)return '';
+      return `<tfoot><tr class="ytot"><td>Total</td><td></td><td class="${G.d>=0?'up':'dn'}">${sg(G.d)}</td><td>${fmt(G.inflow)}</td><td class="${G.ret>=0?'up':'dn'}">${sg(G.ret)}${G.missing.length?'*':''}</td><td class="${G.pct==null?'':G.pct>=0?'up':'dn'}" title="Gewinn im Verhältnis zum eingesetzten Geld (CHF ${fmt(G.einsatz)})">${G.pct==null?'–':(G.pct>=0?'+':'−')+Math.abs(G.pct).toFixed(1)+' %'}</td><td></td></tr></tfoot>`;})()+`</table>`;
 }
 
 // «Bin ich auf Kurs?» · wichtige Punkte (verletzt = nicht auf Kurs): Sparen, Budget, Spass-Topf
@@ -2106,17 +2118,17 @@ function renderOverview(){
   const kp=document.getElementById('ov-kpis');if(!kp)return;
   const A=allocation(),Lq=liquidity(),max=STRATEGY.spassMax||15;
   const s=A.snap,live=!!(LIVE&&LIVE.at)&&A.isCur&&!!s.liveAt;
-  // Gewinn auf Anlagen seit Einstieg (nur live verknüpfte Konten mit Einstand)
-  let gv=0,gc=0;
-  if(A.isCur)ACCOUNTS.forEach(a=>{if(a.archived)return;const l=liveFor(a);if(l&&l.ok&&l.cost>0){gv+=l.value;gc+=l.cost;}});
   const S=sparStatus();
   const sp=A.inv?A.spass/A.inv*100:0,st=spassStatus(sp,max);
   const tm=s.liveAt?new Date(s.liveAt).toLocaleString('de-CH',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   document.getElementById('ov-sub').textContent=live?'Anlagen live vom Tracker · Stand '+tm:'Stand '+s.label+(LIVE&&LIVE.at?'':' · Tracker nicht verbunden');
   kp.innerHTML=[
     {l:'Gesamtvermögen',v:'CHF '+fmt(A.total),hero:true,s:live?'davon CHF '+fmt(A.inv)+' angelegt':'Jahr '+esc(s.label),tag:live?'<span class="tag tg">live</span>':''},
-    gc>0?{l:'Gewinn auf Anlagen',v:(gv-gc>=0?'+':'−')+'CHF '+fmt(Math.abs(gv-gc)),s:'seit Einstieg · Einstand CHF '+fmt(gc),tag:`<span class="tag ${gv>=gc?'tg':'tr'}">${(gv>=gc?'+':'−')+Math.abs((gv-gc)/gc*100).toFixed(1)} %</span>`}
-        :{l:'Gewinn auf Anlagen',v:'–',s:'Tracker verbinden, um den Einstand zu sehen'},
+    (()=>{const G=totalGain();
+      if(!G)return {l:'Gewinn auf Anlagen',v:'–',s:'Ab dem zweiten Jahr unter «Vermögen» sichtbar'};
+      return {l:'Gewinn seit Start',v:(G.ret>=0?'+':'−')+'CHF '+fmt(Math.abs(G.ret)),
+        tag:G.pct==null?'':`<span class="tag ${G.ret>=0?'tg':'tr'}">${(G.pct>=0?'+':'−')+Math.abs(G.pct).toFixed(1)} %</span>`,
+        s:'Marktrendite aller Jahre · eingesetzt CHF '+fmt(G.einsatz)+(G.missing.length?' · Einzahlungen fehlen für '+G.missing.map(esc).join(', '):'')};})(),
     {l:'Sparquote',v:S.lohn?S.sq.toFixed(1)+' %':'–',s:'CHF '+fmt(S.inv)+' / Monat'+(S.min?' · Pflicht '+fmt(S.min):'')+(S.ziel?' · Ziel '+S.ziel+' %':'')+(S.lohn?'':' · Monatslohn im Budget eintragen'),tag:`<span class="tag ${S.c}">${S.t}</span>`+sparBar(S)},
     {l:'Spass-Topf',v:sp.toFixed(1)+' %',s:'Krypto + Einzelaktien · max. '+max+' %',tag:`<span class="tag ${st.c}">${st.t}</span>`},
   ].map(k=>`<div class="card kpi${k.hero?' hero':''}"><div class="kpi-l">${k.l}</div><div class="kpi-v">${k.v}</div>${k.tag||''}<div class="kpi-s">${k.s}</div></div>`).join('');
