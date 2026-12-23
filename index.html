@@ -379,7 +379,7 @@ body.is-sorting,body.is-sorting *{cursor:grabbing!important;user-select:none;-we
 .goal-item{flex-wrap:wrap}
 .goal-item .gbody{flex:1;min-width:0}
 /* Am Handy steht «Messen» unter dem Text, damit neben dem Griff der ganze Titel Platz hat */
-@media(max-width:560px){.goal-item{row-gap:6px}.goal-item .gbody{flex:1 1 calc(100% - 130px)}.goal-item .gchip{order:1;margin-left:66px}}
+@media(max-width:560px){.gmeta{flex-wrap:wrap;gap:5px}.gmeta .abar{flex:1 0 100%}.goal-item{row-gap:6px}.goal-item .gbody{flex:1 1 calc(100% - 130px)}.goal-item .gchip{order:1;margin-left:66px}}
 .gchip{font-size:11.5px;padding:3px 8px}
 
 /* STRATEGIE: ZIELWERTE */
@@ -1058,7 +1058,7 @@ function goTo(id,el){
   window.scrollTo({top:0});
   if(id==='konten')renderAccounts();
   if(id==='uebersicht')renderOverview();
-  if(id==='ziele')renderGoals();
+  if(id==='ziele'){renderGoals();zieleAuffuellen();}
   if(id==='strategie')updateStratKPIs();
   if(id==='buythedip'){renderDips();if(trk.url()&&(!MARKET||MARKET.err||Date.now()-(MARKET.at||0)>10*60000))loadMarket();}
   if(id==='vermogen')renderVermogen();
@@ -2553,6 +2553,13 @@ async function editGoalMetric(i){
   if(!v)return;
   if(v.metric){g.metric=v.metric;g.target=v.target;}else{delete g.metric;delete g.target;}
   renderGoals();renderOverview();
+}
+// Beim Wechsel auf «Ziele»: Balken laufen von 0 bis zum Stand, Haken erreichter Ziele zeichnen sich
+function zieleAuffuellen(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  document.querySelectorAll('#goal-prog,#goals-list .abar>i').forEach((b,i)=>
+    b.animate([{width:'0%'},{width:b.style.width}],{duration:900,delay:Math.min(i*70,420),fill:'backwards',easing:'cubic-bezier(.2,.7,.3,1)'}));
+  document.querySelectorAll('#goals-list .goal-item.done .gcheck').forEach(c=>c.classList.add('neu'));
 }
 function toggleGoal(i){
   if(goalProgress(GOALS[i]))return;
