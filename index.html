@@ -89,6 +89,12 @@ input,select,textarea,button{font:inherit;color:inherit}
 #sync-time{font-size:11px;color:var(--ink3);padding:0 12px}
 #sync-time.ok{color:var(--ink2)}#sync-time.warn{color:var(--amber-ink)}#sync-time.bad{color:var(--red-ink);font-weight:600}
 #save-state{display:none}
+/* Speichern-Knopf: Symbol zeigt «läuft» und «fertig» (siehe saveUi) */
+.save-dreh,.save-haken,.laeuft .save-ico,.fertig .save-ico{display:none}
+.laeuft .save-dreh{display:block;animation:drehen .8s linear infinite}
+.fertig .save-haken{display:block;stroke-width:2.6}
+.fertig .save-haken path{stroke-dasharray:1;animation:hakenZeichnen .22s ease-out}
+@keyframes drehen{to{transform:rotate(360deg)}}
 /* Sync-Fehlerbalken: bleibt stehen, bis er weggeklickt wird */
 .sync-bar{position:sticky;top:12px;z-index:40;display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:8px 8px 8px 16px;border-radius:12px;font-size:13px;font-weight:550;line-height:1.4;box-shadow:0 4px 16px rgba(16,24,40,.12)}
 .sync-bar[hidden]{display:none}
@@ -174,10 +180,13 @@ input,select,textarea,button{font:inherit;color:inherit}
 .div{height:1px;background:var(--border);margin:16px 0}
 
 /* SEGMENTED (Jahre) */
-.yptabs{display:flex;gap:2px;margin-bottom:22px;background:var(--surf2);border:1px solid var(--border);border-radius:11px;padding:3px;width:fit-content;max-width:100%;overflow-x:auto}
+.yptabs{position:relative;isolation:isolate;display:flex;gap:2px;margin-bottom:22px;background:var(--surf2);border:1px solid var(--border);border-radius:11px;padding:3px;width:fit-content;max-width:100%;overflow-x:auto}
 .ypt{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink2);transition:all var(--tr);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ypt:hover{color:var(--ink)}
-.ypt.active{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.10)}
+.ypt{position:relative}
+.ypt.active{color:var(--ink)}
+.ypt-pill{position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--surf);box-shadow:0 1px 3px rgba(16,24,40,.10)} /* gleitet beim Jahreswechsel, siehe selectSnap */
+[data-dark] .ypt-pill{background:var(--border2)} /* im Dunkeln heller, sonst kaum sichtbar */
 .ypt.danger{color:var(--red-ink)}
 
 /* SNAPSHOT ASSET ROWS */
@@ -233,6 +242,10 @@ body.is-sorting,body.is-sorting *{cursor:grabbing!important;user-select:none;-we
 .goal-item:last-child{border-bottom:none}
 .gcheck{width:20px;height:20px;border-radius:7px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all var(--tr)}
 .goal-item.done .gcheck{background:var(--em);border-color:var(--em);color:#fff}
+.gcheck.neu{animation:zielFuellen .24s cubic-bezier(.2,.7,.3,1);background:linear-gradient(var(--em),var(--em)) bottom/100% 100% no-repeat}
+.gcheck.neu path{stroke-dasharray:1;animation:hakenZeichnen .18s .1s ease-out backwards}
+@keyframes zielFuellen{from{background-size:100% 0;border-color:var(--border2)}}
+@keyframes hakenZeichnen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .glabel{font-size:13.5px;flex:1;min-width:0}
 .goal-item.done .glabel input{text-decoration:line-through;color:var(--ink3)}
 .gprog{height:6px;background:var(--surf2);border-radius:4px;overflow:hidden;margin:4px 0 6px}
@@ -422,6 +435,8 @@ svg.ddchart{display:block;overflow:visible}
   .ni-morebtn.active .ni-ico,.ni-morebtn[aria-expanded=true] .ni-ico{background:var(--em-d);border-radius:999px}
   .more-scrim:not([hidden]){display:block;position:fixed;inset:0;z-index:48;background:rgba(0,0,0,.28)}
   .more-sheet:not([hidden]){display:block;position:fixed;left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:49;background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:6px 12px 12px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  .more-sheet:not([hidden]){animation:mehrAuf .22s cubic-bezier(.16,1,.3,1)} /* wächst aus dem Knopf, siehe toggleMore */
+  .more-scrim:not([hidden]){animation:mehrGrund .18s ease-out}
   .more-h{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);padding:10px 4px 6px}
   .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .more-i{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--surf2);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;text-align:left}
@@ -475,6 +490,12 @@ svg.ddchart{display:block;overflow:visible}
   .acc-row>.acc-swatch-w{grid-column:1;grid-row:1}
   .acc-row>.acc-name{grid-column:2;grid-row:1}
 }
+@keyframes mehrAuf{from{transform:scale(.6);opacity:0}}
+@keyframes mehrGrund{from{opacity:0}}
+/* Am Gerät «weniger Bewegung» eingestellt: keine Animationen */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
 /* Testmodus-Hinweis (nur in der lokalen Testkopie sichtbar) */
 .test-badge{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;pointer-events:none;
   background:#C62828;color:#fff;font:700 11px/1 var(--sans);letter-spacing:.04em;padding:5px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
@@ -527,7 +548,7 @@ svg.ddchart{display:block;overflow:visible}
     <button type="button" class="ni ni-morebtn" id="more-btn" onclick="toggleMore()" aria-expanded="false" aria-controls="more-sheet"><span class="ni-ico"><svg class="ico"><use href="#i-more"/></svg></span><span>Mehr</span></button>
   </div>
   <div class="sb-foot">
-    <button class="sbtn sbtn-em" id="save-btn" onclick="saveAll()" title="Speichern"><svg class="ico"><use href="#i-save"/></svg><span id="save-btn-lbl">Speichern</span><span id="save-state"></span></button>
+    <button class="sbtn sbtn-em" id="save-btn" onclick="saveAll()" title="Speichern"><svg class="ico save-ico"><use href="#i-save"/></svg><svg class="ico save-dreh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg><svg class="ico save-haken" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m5 12 5 5 9-10"/></svg><span id="save-btn-lbl">Speichern</span><span id="save-state"></span></button>
     <button class="sbtn sbtn-ghost" id="sync-btn" onclick="openTokenDialog()" title="GitHub-Sync"><svg class="ico" id="sync-ico"><use href="#i-cloud"/></svg><span id="sync-lbl">Sync</span></button>
     <button class="sbtn sbtn-ghost" id="undo-btn" onclick="undo()" disabled title="Keine Änderung zum Rückgängigmachen"><svg class="ico"><use href="#i-restore"/></svg><span>Rückgängig</span></button>
     <div id="sync-time"></div>
@@ -1053,6 +1074,7 @@ function toggleMore(open){
   const sh=document.getElementById('more-sheet'),b=document.getElementById('more-btn');
   if(open===undefined)open=sh.hidden;
   sh.hidden=!open;document.getElementById('more-scrim').hidden=!open;b.setAttribute('aria-expanded',open);
+  if(open){const k=b.getBoundingClientRect();sh.style.transformOrigin=(k.left+k.width/2-sh.offsetLeft)+'px 100%';}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('more-sheet').hidden)toggleMore(false)});
 function setThemeUI(){
@@ -1099,6 +1121,17 @@ let _lastSavedJSON = null; // for dirty-check in autosave
 // while a token is connected, NOTHING may be saved until the initial
 // fetch from GitHub has completed at least once.
 let _syncReady = false;
+// Rückmeldung am Speichern-Knopf: nur wenn du selbst klickst, nie beim automatischen Speichern
+const SAVE_TXT={'':'Speichern',laeuft:'Speichert …',fertig:'Gespeichert'};
+let _saveUi='',_saveUiT=0,_saveKlick=false;
+function saveUi(z){
+  clearTimeout(_saveUiT);_saveUi=z;
+  const b=document.getElementById('save-btn');
+  b.classList.toggle('laeuft',z==='laeuft');b.classList.toggle('fertig',z==='fertig');
+  if(_syncReady)document.getElementById('save-btn-lbl').textContent=SAVE_TXT[z];
+  if(z==='fertig')_saveUiT=setTimeout(()=>saveUi(''),1600);
+  updateSyncTimeDisplay();
+}
 function setSyncReady(ready){
   _syncReady=ready;
   const btn=document.getElementById('save-btn');
@@ -1106,7 +1139,7 @@ function setSyncReady(ready){
   if(!btn||!lbl) return;
   if(ready){
     btn.disabled=false; btn.style.opacity='1'; btn.style.cursor='pointer';
-    lbl.textContent='Speichern';
+    lbl.textContent=SAVE_TXT[_saveUi];
   }else{
     btn.disabled=true; btn.style.opacity='.5'; btn.style.cursor='wait';
     lbl.textContent='Lädt…';
@@ -1154,6 +1187,7 @@ function updateSyncTimeDisplay(dirty){
   else if(dirty){txt='● Ungespeicherte Änderungen';short='● Speichern';cls='warn';}
   else{txt=ts?'✓ Sync '+formatSyncTime(parseInt(ts)):'';short=hm?'✓ '+hm:'Speichern';cls='ok';}
   if(el){el.textContent=txt;el.className=cls;}
+  if(_saveUi&&_syncReady)short=SAVE_TXT[_saveUi];
   if(st){st.textContent=short;st.className=cls;}
 }
 
@@ -1246,7 +1280,7 @@ window.addEventListener('pagehide',flushSave);
 let _saving=false,_saveAgain=false; // nie zwei Speichervorgänge gleichzeitig (sonst falscher Konflikt)
 async function saveAll(opts={}){
   if(_outdated){toast('⚠ Veraltete Version – Speichern gesperrt. Seite hart neu laden (Ctrl + Shift + R).',5000);return;}
-  if(_saving){_saveAgain=true;return;}
+  if(_saving){_saveAgain=true;if(!opts.quiet){_saveKlick=true;saveUi('laeuft');}return;}
   if(!_syncReady){
     const t=document.getElementById('toast');
     const tl=document.getElementById('toast-label');
@@ -1266,12 +1300,13 @@ async function saveAll(opts={}){
   if(!token){
     // Kein Token → nur lokal speichern
     _lastSavedJSON=cmpStr;updateSyncTimeDisplay(false);
-    if(!opts.quiet) toast('💾 Lokal gespeichert (kein Token)');
+    if(!opts.quiet){saveUi('fertig');toast('💾 Lokal gespeichert (kein Token)');}
     return;
   }
   if(_conflict&&!opts.force){_lastSavedJSON=null;resolveConflict();return;}
   if(_accAsk){_lastSavedJSON=null;if(!opts.quiet)toast('Bitte zuerst die Frage zu den Konten beantworten');return;}
   _saving=true;
+  if(!opts.quiet){_saveKlick=true;saveUi('laeuft');}
   let ok=false,err=null;
   try{
     const content=btoa(unescape(encodeURIComponent(JSON.stringify(d,null,2))));
@@ -1300,11 +1335,13 @@ async function saveAll(opts={}){
     err=netError('Nicht zu GitHub gespeichert');
   }finally{
     _saving=false;
+    // Folgt gleich noch ein Speichern (seit dem Absenden geändert), bleibt der Knopf auf «Speichert …»
+    if(_saveKlick&&!(ok&&_saveAgain&&stateCmp()!==_lastSavedJSON)){_saveKlick=false;saveUi(ok?'fertig':'');}
   }
   if(err) syncError(err.kind,err.msg);          // Fehler: Balken bleibt stehen, bis du ihn wegklickst
-  else if(ok&&!opts.quiet) toast('☁ Gespeichert'); // automatisches Speichern meldet Erfolg nicht
   updateSyncTimeDisplay();
   if(_saveAgain){_saveAgain=false;if(ok&&stateCmp()!==_lastSavedJSON)saveAll({quiet:true});}
+  if(_saveKlick&&!_saving){_saveKlick=false;saveUi('');}
 }
 
 // ── Konflikt-Erkennung zwischen Geräten ──
@@ -1639,13 +1676,19 @@ function drawLineChart(){
 
 function renderYearTabs(){
   document.getElementById('year-tabs').innerHTML=SNAPSHOTS.map((s,i)=>`
-    <div class="ypt${s.id===activeSnapId?' active':''}" onclick="selectSnap(${i})">${esc(s.label)}</div>
+    <div class="ypt${s.id===activeSnapId?' active':''}" onclick="selectSnap(${i})">${s.id===activeSnapId?'<i class="ypt-pill"></i>':''}${esc(s.label)}</div>
   `).join('')+`<div class="ypt danger" title="Ausgewähltes Jahr löschen" onclick="deleteActiveSnap()">Löschen</div>`;
 }
 
 function selectSnap(idx){
+  const pille=()=>document.querySelector('#year-tabs .ypt-pill');
+  const alt=pille()?.getBoundingClientRect();
   activeSnapId=SNAPSHOTS[idx].id;
   renderYearTabs();
+  // Markierung gleitet vom bisherigen zum gewählten Jahr
+  const p=pille(),neu=p?.getBoundingClientRect();
+  if(alt&&neu&&neu.width&&alt.left!==neu.left&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    p.animate([{transformOrigin:'0 0',transform:`translateX(${alt.left-neu.left}px) scaleX(${alt.width/neu.width})`},{transformOrigin:'0 0',transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.7,.3,1)'});
   renderAssetRows();
 }
 
@@ -2487,7 +2530,7 @@ function renderGoals(){
     const pr=goalProgress(g),done=goalDone(g);
     return `
     <div class="goal-item${done?' done':''}" onclick="${pr?'':'toggleGoal('+i+')'}" style="${pr?'cursor:default':''}">
-      ${sortH}<div class="gcheck" title="${pr?'Wird automatisch abgehakt, wenn das Ziel erreicht ist':''}">${done?'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px;stroke-width:3"><path d="m5 12 5 5 9-10"/></svg>':''}</div>
+      ${sortH}<div class="gcheck" title="${pr?'Wird automatisch abgehakt, wenn das Ziel erreicht ist':''}">${done?'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px;stroke-width:3"><path pathLength="1" d="m5 12 5 5 9-10"/></svg>':''}</div>
       <div class="gbody">
         <div class="glabel"><input class="fi-text" value="${esc(g.text)}" onclick="event.stopPropagation()" onchange="GOALS[${i}].text=this.value"></div>
         ${pr?`<div class="gmeta"><div class="abar"><i style="width:${pr.p}%;background:${pr.reached?'var(--em)':'var(--blue)'}"></i></div><span>${pr.v==null?'Tracker nötig':'CHF '+fmt(pr.v)+' / '+fmt(g.target)+' · '+pctTxt(pr.pct)+(pr.reached&&pr.v>g.target?' (+CHF '+fmt(pr.v-g.target)+')':'')}</span></div>`:''}
@@ -2511,7 +2554,11 @@ async function editGoalMetric(i){
   if(v.metric){g.metric=v.metric;g.target=v.target;}else{delete g.metric;delete g.target;}
   renderGoals();renderOverview();
 }
-function toggleGoal(i){if(goalProgress(GOALS[i]))return;GOALS[i].done=!GOALS[i].done;renderGoals();renderOverview();}
+function toggleGoal(i){
+  if(goalProgress(GOALS[i]))return;
+  GOALS[i].done=!GOALS[i].done;renderGoals();renderOverview();
+  if(GOALS[i].done)document.querySelector(`#goals-list>.goal-item:nth-child(${i+1}) .gcheck`)?.classList.add('neu');
+}
 function renderGoalProgress(){
   const n=GOALS.length,d=GOALS.filter(goalDone).length;
   const b=document.getElementById('goal-prog');if(b)b.style.width=(n?d/n*100:0)+'%';
