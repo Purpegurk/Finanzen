@@ -209,6 +209,12 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .brow.dragging{opacity:.35}
 .brow.drag-over{box-shadow:inset 0 2px 0 var(--em)}
 .drag-handle{color:var(--ink3);cursor:grab;font-size:13px;line-height:1;user-select:none}
+/* Griff zum Verschieben (Strategie, Ziele): touch-action:none, damit Ziehen am Handy nicht die Seite scrollt */
+.sort-h{flex-shrink:0;width:28px;height:36px;margin:-6px -6px -6px -8px;display:grid;place-items:center;border:none;background:none;border-radius:8px;touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sort-h:hover{background:var(--surf2);color:var(--ink)}
+@media (hover:none){.sort-h{width:36px;height:44px}}
+.sorting{position:relative;z-index:1;background:var(--em-d);border-radius:10px;box-shadow:0 0 0 1px var(--em)}
+body.is-sorting,body.is-sorting *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 .brow-name-wrap{display:flex;align-items:center;gap:9px;min-width:0}
 .brow-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
 .brow-bar{height:4px;background:var(--surf2);border-radius:2px;overflow:hidden}
@@ -360,6 +366,8 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .gmeta .abar{flex:1;margin:0;height:6px}
 .goal-item{flex-wrap:wrap}
 .goal-item .gbody{flex:1;min-width:0}
+/* Am Handy steht «Messen» unter dem Text, damit neben dem Griff der ganze Titel Platz hat */
+@media(max-width:560px){.goal-item{row-gap:6px}.goal-item .gbody{flex:1 1 calc(100% - 130px)}.goal-item .gchip{order:1;margin-left:66px}}
 .gchip{font-size:11.5px;padding:3px 8px}
 
 /* STRATEGIE: ZIELWERTE */
@@ -944,6 +952,77 @@ async function delConfirm(arr,idx,renderFn){
     renderFn();
   }
 }
+
+// ══════════════════════════════════════════
+// REIHENFOLGE VERSCHIEBEN (Strategie, Ziele): Griff ziehen mit Maus oder Finger, oder Pfeiltasten auf dem Griff
+// ══════════════════════════════════════════
+const sortH='<button type="button" class="drag-handle sort-h" title="Ziehen zum Verschieben" aria-label="Verschieben, mit Pfeiltasten nach oben oder unten" onclick="event.stopPropagation()">⠿</button>';
+const SORT_LISTS={
+  'goals-list':[()=>GOALS,()=>renderGoals()],
+  'principles-list':[()=>PRINCIPLES,()=>renderPrinciples()],
+  'prio-surplus-list':[()=>PRIO_SURPLUS,()=>renderPrioSurplus()],
+  'prio-shortfall-list':[()=>PRIO_SHORTFALL,()=>renderPrioShortfall()],
+  'strat-rules-list':[()=>STRAT_RULES,()=>renderStratRules()],
+  'reminders-list':[()=>REMINDERS,()=>renderReminders()],
+  'strat-notes-list':[()=>STRAT_NOTE_ENTRIES,()=>renderStratNotes()],
+};
+// Zeile (direktes Kind der Liste) und Liste zu einem Griff
+function sortCtx(t){
+  const h=t.closest&&t.closest('.sort-h');if(!h)return null;
+  let row=h;while(row.parentElement&&!SORT_LISTS[row.parentElement.id])row=row.parentElement;
+  const list=row.parentElement;if(!list)return null;
+  const [arr,render]=SORT_LISTS[list.id];
+  return {row,list,arr,render};
+}
+let _sort=null;
+document.addEventListener('pointerdown',e=>{
+  if(_sort||e.button!==0||!e.isPrimary)return;
+  const c=sortCtx(e.target);if(!c)return;
+  e.preventDefault();
+  // Offene Eingabe zuerst übernehmen, sonst ginge sie beim Neuzeichnen verloren
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+  _sort={...c,id:e.pointerId,y:e.clientY,order:new Map([...c.list.children].map((el,i)=>[el,i]))};
+  c.row.classList.add('sorting');document.body.classList.add('is-sorting');
+  requestAnimationFrame(sortScroll);
+});
+function sortPlace(){
+  const {row,list,y}=_sort,mid=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;};
+  // Es werden die Nachbarn umgehängt, nie die gezogene Zeile: sonst bricht das Ziehen am Handy ab
+  let n;
+  while((n=row.nextElementSibling)&&y>mid(n))list.insertBefore(n,row);
+  while((n=row.previousElementSibling)&&y<mid(n))list.insertBefore(n,row.nextSibling);
+}
+// Am oberen und unteren Bildschirmrand scrollt die Seite mit
+function sortScroll(){
+  if(!_sort)return;
+  const d=_sort.y<90?-8:_sort.y>innerHeight-110?8:0;
+  if(d){window.scrollBy(0,d);sortPlace();}
+  requestAnimationFrame(sortScroll);
+}
+document.addEventListener('pointermove',e=>{if(!_sort||e.pointerId!==_sort.id)return;_sort.y=e.clientY;sortPlace();});
+function sortEnd(e){
+  if(!_sort||e.pointerId!==_sort.id)return;
+  const {row,list,arr,render,order}=_sort;_sort=null;
+  row.classList.remove('sorting');document.body.classList.remove('is-sorting');
+  // Der Klick direkt nach dem Loslassen darf kein Ziel abhaken und keine Notiz aufklappen
+  const stop=ev=>{ev.stopPropagation();ev.preventDefault();};
+  document.addEventListener('click',stop,true);setTimeout(()=>document.removeEventListener('click',stop,true),50);
+  if(!row.isConnected)return; // Liste wurde inzwischen neu gezeichnet
+  const a=arr(),kids=[...list.children];
+  if(e.type!=='pointercancel'&&kids.length===a.length&&kids.every(k=>order.has(k)))a.splice(0,a.length,...kids.map(k=>a[order.get(k)]));
+  render();
+}
+document.addEventListener('pointerup',sortEnd);
+document.addEventListener('pointercancel',sortEnd);
+document.addEventListener('keydown',e=>{
+  if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+  const c=sortCtx(e.target);if(!c||_sort)return;
+  e.preventDefault();
+  const a=c.arr(),i=[...c.list.children].indexOf(c.row),j=i+(e.key==='ArrowUp'?-1:1);
+  if(j<0||j>=a.length)return;
+  a.splice(j,0,a.splice(i,1)[0]);c.render();
+  c.list.children[j].querySelector('.sort-h').focus();
+});
 
 // ══════════════════════════════════════════
 // NAV
@@ -2402,7 +2481,7 @@ function drawFlowChart(){
 function renderPrinciples(){
   document.getElementById('principles-list').innerHTML=PRINCIPLES.map((p,i)=>`
     <div class="principle">
-      <div class="pdot"></div>
+      ${sortH}<div class="pdot"></div>
       <div class="ptext"><input class="fi-text" value="${p.replace(/"/g,'&quot;')}" onchange="PRINCIPLES[${i}]=this.value"></div>
       <button class="del-btn" onclick="delConfirm(PRINCIPLES,${i},renderPrinciples)">×</button>
     </div>`).join('');
@@ -2412,7 +2491,7 @@ function addPrinciple(){PRINCIPLES.push('Neuer Leitsatz');renderPrinciples();}
 function renderReminders(){
   document.getElementById('reminders-list').innerHTML=REMINDERS.map((r,i)=>`
     <div class="principle">
-      <div class="pdot" style="background:var(--amber)"></div>
+      ${sortH}<div class="pdot" style="background:var(--amber)"></div>
       <div class="ptext"><input class="fi-text" value="${r.replace(/"/g,'&quot;')}" onchange="REMINDERS[${i}]=this.value"></div>
       <button class="del-btn" onclick="delConfirm(REMINDERS,${i},renderReminders)">×</button>
     </div>`).join('');
@@ -2446,7 +2525,7 @@ function renderGoals(){
     const pr=goalProgress(g),done=goalDone(g);
     return `
     <div class="goal-item${done?' done':''}" onclick="${pr?'':'toggleGoal('+i+')'}" style="${pr?'cursor:default':''}">
-      <div class="gcheck" title="${pr?'Wird automatisch abgehakt, wenn das Ziel erreicht ist':''}">${done?'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px;stroke-width:3"><path d="m5 12 5 5 9-10"/></svg>':''}</div>
+      ${sortH}<div class="gcheck" title="${pr?'Wird automatisch abgehakt, wenn das Ziel erreicht ist':''}">${done?'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px;stroke-width:3"><path d="m5 12 5 5 9-10"/></svg>':''}</div>
       <div class="gbody">
         <div class="glabel"><input class="fi-text" value="${esc(g.text)}" onclick="event.stopPropagation()" onchange="GOALS[${i}].text=this.value"></div>
         ${pr?`<div class="gmeta"><div class="abar"><i style="width:${pr.p}%;background:${pr.reached?'var(--em)':'var(--blue)'}"></i></div><span>${pr.v==null?'Tracker nötig':'CHF '+fmt(pr.v)+' / '+fmt(g.target)+' · '+pctTxt(pr.pct)+(pr.reached&&pr.v>g.target?' (+CHF '+fmt(pr.v-g.target)+')':'')}</span></div>`:''}
@@ -2663,7 +2742,7 @@ function addDip(){DIPS.push({id:++_did,nr:(DIPS.length+1)+'.',trigger:'−%',amo
 function renderStratRules(){
   document.getElementById('strat-rules-list').innerHTML=STRAT_RULES.map((r,i)=>`
     <div class="principle">
-      <div class="pdot"></div>
+      ${sortH}<div class="pdot"></div>
       <div class="ptext"><input class="fi-text" value="${r.replace(/"/g,'&quot;')}" onchange="STRAT_RULES[${i}]=this.value"></div>
       <button class="del-btn" onclick="delConfirm(STRAT_RULES,${i},renderStratRules)">×</button>
     </div>`).join('');
@@ -2674,7 +2753,7 @@ function addStratRule(){STRAT_RULES.push('Neue Regel');renderStratRules();}
 function renderPrioSurplus(){
   document.getElementById('prio-surplus-list').innerHTML=PRIO_SURPLUS.map((p,i)=>`
     <div class="lstep">
-      <div class="lnum">${i+1}</div>
+      ${sortH}<div class="lnum">${i+1}</div>
       <div class="ptext" style="flex:1"><input class="fi-text" value="${p.replace(/"/g,'&quot;')}" onchange="PRIO_SURPLUS[${i}]=this.value"></div>
       <button class="del-btn" onclick="delConfirm(PRIO_SURPLUS,${i},renderPrioSurplus)">×</button>
     </div>`).join('');
@@ -2684,7 +2763,7 @@ function addPrioSurplus(){PRIO_SURPLUS.push('Neuer Schritt');renderPrioSurplus()
 function renderPrioShortfall(){
   document.getElementById('prio-shortfall-list').innerHTML=PRIO_SHORTFALL.map((p,i)=>`
     <div class="lstep">
-      <div class="lnum">${i+1}</div>
+      ${sortH}<div class="lnum">${i+1}</div>
       <div class="ptext" style="flex:1"><input class="fi-text" value="${p.replace(/"/g,'&quot;')}" onchange="PRIO_SHORTFALL[${i}]=this.value"></div>
       <button class="del-btn" onclick="delConfirm(PRIO_SHORTFALL,${i},renderPrioShortfall)">×</button>
     </div>`).join('');
@@ -2696,7 +2775,7 @@ function renderStratNotes(){
   document.getElementById('strat-notes-list').innerHTML=STRAT_NOTE_ENTRIES.map((n,i)=>`
     <div class="snote${n._open?' open':''}">
       <div class="snote-h" onclick="toggleStratNote(${i})">
-        <span class="snote-chev"><svg class="ico" style="width:14px;height:14px"><use href="#i-chev"/></svg></span>
+        ${sortH}<span class="snote-chev"><svg class="ico" style="width:14px;height:14px"><use href="#i-chev"/></svg></span>
         <input class="fi-text" style="font-weight:600;font-size:13px" value="${(n.title||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" onchange="STRAT_NOTE_ENTRIES[${i}].title=this.value">
         <button class="del-btn" style="margin-left:auto" onclick="event.stopPropagation();delConfirm(STRAT_NOTE_ENTRIES,${i},renderStratNotes)">×</button>
       </div>
