@@ -2063,29 +2063,72 @@ function applyLive(){
   });
   if(any)s.liveAt=LIVE.at;
 }
-async function loadTracker(silent){
-  const url=trk.url(),key=trk.key();
-  if(!url||!key){LIVE=null;updateTrackerStatus();renderOverview();return;}
-  const lbl=document.getElementById('trk-lbl');if(lbl)lbl.textContent='Tracker lädt …';
-  try{
-    const r=await fetch(url.replace(/\/$/,'')+'/api/portfolio',{headers:{authorization:'Bearer '+key},cache:'no-store'});
-    if(r.status===401)throw new Error('Zugriffsschlüssel falsch');
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const d=await r.json();
-    if(!Array.isArray(d.positions))throw new Error('Unerwartete Antwort');
-    LIVE={at:d.updatedAt||new Date().toISOString(),sources:buildSources(d)};
-    autoLink();
-    loadMarket();
-    if(!silent)toast('Live-Werte aktualisiert');
-  }catch(e){
-    LIVE={err:(e&&e.message)||'Fehler',sources:{}};
-    if(!silent||trk.url())toast('⚠ Tracker: '+LIVE.err+(String(LIVE.err).includes('fetch')?' (URL oder CORS prüfen)':''),4500);
-  }
+// Einzelne Kurse (vor allem Krypto) fallen beim Tracker manchmal kurz aus. Darum: selbst nochmals fragen
+// und Positionen behalten, die in den letzten Minuten schon geklappt haben.
+const LADE_PAUSEN=[2000,4000,8000,15000],GUT_MAX=10*60000;
+const _gutePos=new Map(); // Position → {p,at}
+let _ladeNr=0,_ladeLaeuft=false;
+const posKey=p=>[p.source,p.category,p.asset,p.label].join('|');
+function posErgaenzen(list){
+  const n={},now=Date.now();
+  list.forEach(p=>{const k=posKey(p);n[k]=(n[k]||0)+1;});
+  return list.map(p=>{
+    const k=posKey(p);if(n[k]>1)return p; // nicht eindeutig: lieber nichts ergänzen
+    if(!p.error){_gutePos.set(k,{p,at:now});return p;}
+    const g=_gutePos.get(k);return g&&now-g.at<GUT_MAX?g.p:p;
+  });
+}
+// Nicht neu zeichnen, während du gerade etwas eintippst oder verschiebst
+function zeichnenWennRuhig(nr){
+  if(nr!==_ladeNr)return;
+  const f=document.activeElement;
+  if(_sort||(f&&f.closest('.main')&&f.matches('input:not([type=checkbox]),textarea,select'))){setTimeout(()=>zeichnenWennRuhig(nr),1000);return;}
   updateTrackerStatus();renderAll();
+}
+async function loadTracker(silent){
+  const nr=++_ladeNr,url=trk.url(),key=trk.key(); // ein neuer Aufruf löst einen noch laufenden ab
+  _ladeLaeuft=false;
+  if(!url||!key){LIVE=null;updateTrackerStatus();renderOverview();return;}
+  _ladeLaeuft=true;updateTrackerStatus();
+  let markt=false;
+  for(let v=0;;v++){
+    const letzter=v>=LADE_PAUSEN.length;
+    let fehlt=[],err=null,fest=false;
+    try{
+      const r=await fetch(url.replace(/\/$/,'')+'/api/portfolio',{headers:{authorization:'Bearer '+key},cache:'no-store'});
+      if(r.status===401){fest=true;throw new Error('Zugriffsschlüssel falsch');}
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const d=await r.json();
+      if(!Array.isArray(d.positions))throw new Error('Unerwartete Antwort');
+      if(nr!==_ladeNr)return;
+      const sources=buildSources({...d,positions:posErgaenzen(d.positions)});
+      fehlt=Object.values(sources).filter(x=>x.err).map(x=>x.name);
+      LIVE={at:d.updatedAt||new Date().toISOString(),sources};
+      if(!fehlt.length||letzter)autoLink();
+      if(!markt){markt=true;loadMarket();}
+    }catch(e){
+      if(nr!==_ladeNr)return;
+      err=(e&&e.message)||'Fehler';
+    }
+    const fertig=(!err&&!fehlt.length)||fest||letzter;
+    if(fertig)_ladeLaeuft=false;
+    if(err&&fertig&&!(LIVE&&LIVE.at&&markt))LIVE={err,sources:{}};
+    if(!err||fertig)zeichnenWennRuhig(nr);
+    if(fertig){
+      if(err)toast('⚠ Tracker: '+err+(err.includes('fetch')?' (URL oder CORS prüfen)':''),4500);
+      else if(fehlt.length){if(!silent)toast('⚠ Nicht erhalten: '+fehlt.join(', '),5000);}
+      else if(!silent)toast('Live-Werte aktualisiert');
+      return;
+    }
+    if(!silent&&v===0)toast((fehlt.length?fehlt.join(', ')+' fehlt noch':'Tracker antwortet nicht')+' · neuer Versuch läuft …',4000);
+    await new Promise(ok=>setTimeout(ok,LADE_PAUSEN[v]));
+    if(nr!==_ladeNr)return;
+  }
 }
 function updateTrackerStatus(){
   const ico=document.getElementById('trk-ico'),lbl=document.getElementById('trk-lbl');if(!ico)return;
-  if(LIVE&&LIVE.at){ico.style.color='var(--em)';lbl.textContent='Tracker live';}
+  if(_ladeLaeuft)lbl.textContent='Tracker lädt …';
+  else if(LIVE&&LIVE.at){ico.style.color='var(--em)';lbl.textContent='Tracker live';}
   else if(LIVE&&LIVE.err){ico.style.color='var(--red)';lbl.textContent='Tracker: Fehler';}
   else{ico.style.color='';lbl.textContent='Tracker';}
 }
@@ -2097,7 +2140,7 @@ async function openTrackerDialog(){
   if(!v)return;
   if(v.url){localStorage.setItem('fin_tracker_url',v.url.replace(/\/$/,''));localStorage.setItem('fin_tracker_key',v.key);}
   else{localStorage.removeItem('fin_tracker_url');localStorage.removeItem('fin_tracker_key');LIVE=null;}
-  loadTracker();
+  _gutePos.clear();loadTracker();
 }
 
 // Allokation: Kern (ETFs, 3a) · Spass-Topf (Einzelaktien, Krypto) · Cash
@@ -2333,8 +2376,9 @@ function renderOverview(){
     const linked=new Set(ACCOUNTS.filter(a=>!a.archived&&a.link).flatMap(a=>a.link));
     Object.values(LIVE.sources).sort((x,y)=>y.value-x.value).forEach(x=>{
       const old=x.asOf&&(Date.now()-new Date(x.asOf).getTime())>100*864e5;
-      const tag=x.err?'<span class="badge warn">Fehler</span>':!linked.has(x.id)?'<span class="badge warn">nicht zugeordnet</span>':old?'<span class="badge warn">Update fällig</span>':x.asOf?'<span class="badge">Stand '+new Date(x.asOf).toLocaleDateString('de-CH')+'</span>':'<span class="badge live">live</span>';
+      const tag=x.err?`<span class="badge warn">${_ladeLaeuft?'neuer Versuch …':'Fehler'}</span>`:!linked.has(x.id)?'<span class="badge warn">nicht zugeordnet</span>':old?'<span class="badge warn">Update fällig</span>':x.asOf?'<span class="badge">Stand '+new Date(x.asOf).toLocaleDateString('de-CH')+'</span>':'<span class="badge live">live</span>';
       dr.push(`<div class="ovrow"><span class="l">${esc(x.name)}</span><span class="v">${tag}</span></div>`);
+      if(x.err&&!_ladeLaeuft)dr.push(`<div class="asub" style="overflow-wrap:anywhere">${esc(String(x.errMsg).slice(0,160))} · Der letzte bekannte Wert bleibt stehen.</div>`);
     });
   }else dr.push(`<div class="ovrow"><span class="l">Tracker</span><span class="v" style="color:var(--ink3)">${LIVE&&LIVE.err?'Fehler':'nicht verbunden'}</span></div>`);
   const ts=localStorage.getItem('fin_last_sync');
