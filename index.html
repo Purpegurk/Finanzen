@@ -72,7 +72,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 .sb-brand-name{font-size:14px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
 .sb-brand-sub{font-size:12px;color:var(--ink3)}
 .sb-nav{flex:1;padding:6px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
-.ni{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--ink2);transition:background var(--tr),color var(--tr);user-select:none}
+.ni{border:none;background:none;text-align:left;display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--ink2);transition:background var(--tr),color var(--tr);user-select:none}
 .ni:hover{background:var(--surf2);color:var(--ink)}
 .ni.active{background:var(--em-d);color:var(--em-ink)}
 .ni-ico{display:flex}
@@ -95,6 +95,9 @@ input,select,textarea,button{font:inherit;color:inherit}
 .fertig .save-haken{display:block;stroke-width:2.6}
 .fertig .save-haken path{stroke-dasharray:1;animation:hakenZeichnen .22s ease-out}
 @keyframes drehen{to{transform:rotate(360deg)}}
+#live-btn{min-width:212px;justify-content:center}
+#live-btn.laeuft{opacity:1;cursor:progress}
+#live-btn.fertig{color:var(--em-ink)}
 /* Sync-Fehlerbalken: bleibt stehen, bis er weggeklickt wird */
 .sync-bar{position:sticky;top:12px;z-index:40;display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:8px 8px 8px 16px;border-radius:12px;font-size:13px;font-weight:550;line-height:1.4;box-shadow:0 4px 16px rgba(16,24,40,.12)}
 .sync-bar[hidden]{display:none}
@@ -171,6 +174,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 .fi:focus{border-bottom-color:var(--em);background:var(--surf2)}
 .fi-text{background:transparent;border:none;border-bottom:1px dashed transparent;color:var(--ink);font-family:var(--sans);font-size:13.5px;outline:none;padding:2px 3px;border-radius:4px;transition:background var(--tr),border-color var(--tr);width:100%;min-width:0}
 .fi-text:hover{background:var(--surf2)}
+.lang{display:block;resize:none;overflow:hidden;line-height:1.5;field-sizing:content;overflow-wrap:anywhere} /* mehrzeiliges Textfeld, wächst mit (siehe langFeld) */
 .fi-text:focus{border-bottom-color:var(--em);background:var(--surf2)}
 .sel{font-size:13px;border:1px solid var(--border);border-radius:8px;padding:5px 9px;background:var(--surf2);color:var(--ink);outline:none}
 
@@ -182,13 +186,13 @@ input,select,textarea,button{font:inherit;color:inherit}
 
 /* SEGMENTED (Jahre) */
 .yptabs{position:relative;isolation:isolate;display:flex;gap:2px;margin-bottom:22px;background:var(--surf2);border:1px solid var(--border);border-radius:11px;padding:3px;width:fit-content;max-width:100%;overflow-x:auto}
-.ypt{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink2);transition:all var(--tr);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ypt{flex-shrink:0;border:none;background:none;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink2);transition:all var(--tr);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ypt:hover{color:var(--ink)}
 .ypt{position:relative}
 .ypt.active{color:var(--ink)}
 .ypt-pill{position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--surf);box-shadow:0 1px 3px rgba(16,24,40,.10)} /* gleitet beim Jahreswechsel, siehe selectSnap */
 [data-dark] .ypt-pill{background:var(--border2)} /* im Dunkeln heller, sonst kaum sichtbar */
-.ypt.danger{color:var(--red-ink)}
+.yprow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.yprow .yptabs{margin-bottom:0;min-width:0}
 
 /* SNAPSHOT ASSET ROWS */
 .asset-rows{display:flex;flex-direction:column}
@@ -210,7 +214,7 @@ svg.linechart{width:100%;height:100%;overflow:visible}
 .chart-line{fill:none;stroke:var(--em);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .chart-area{fill:url(#areagrad)}
 .dot-point{fill:var(--surf);stroke:var(--em);stroke-width:2.5}
-.dot-label{font-family:var(--sans);font-size:11px;font-weight:600;fill:var(--ink)}
+.dot-label{font-family:var(--sans);font-size:11px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--surf);stroke-width:3px;stroke-linejoin:round}
 .grid-line{stroke:var(--border);stroke-width:1;stroke-dasharray:3 4}
 
 /* BUDGET ROWS */
@@ -230,7 +234,8 @@ body.is-sorting,body.is-sorting *{cursor:grabbing!important;user-select:none;-we
 .del-btn{color:var(--ink3);background:none;border:none;cursor:pointer;font-size:16px;line-height:1;padding:4px 6px;border-radius:6px;opacity:0;transition:opacity var(--tr),color var(--tr),background var(--tr)}
 .del-btn:hover{color:var(--red-ink);background:var(--red-d)}
 .brow:hover .del-btn,.arow:hover .del-btn,.principle:hover .del-btn,.goal-item:hover .del-btn,.dip-row:hover .del-btn,.note-row:hover .del-btn,.lstep:hover .del-btn,.snote-h:hover .del-btn,.s3row:hover .del-btn{opacity:1}
-@media (hover:none){.del-btn{opacity:.55}}
+.del-btn:focus-visible{opacity:1}
+@media (hover:none){.del-btn{opacity:1;min-width:40px;min-height:44px;margin:-8px -8px -8px 0}#jahr-weg{width:44px;height:44px}}
 
 /* PRINCIPLE */
 .principle{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--border)}
@@ -241,14 +246,15 @@ body.is-sorting,body.is-sorting *{cursor:grabbing!important;user-select:none;-we
 /* GOAL */
 .goal-item{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer}
 .goal-item:last-child{border-bottom:none}
-.gcheck{width:20px;height:20px;border-radius:7px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all var(--tr)}
+.gcheck{padding:0;background:none;position:relative;width:20px;height:20px;border-radius:7px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all var(--tr)}
+button.gcheck::after{content:'';position:absolute;inset:-12px} /* grössere Tippfläche */
 .goal-item.done .gcheck{background:var(--em);border-color:var(--em);color:#fff}
 .gcheck.neu{animation:zielFuellen .24s cubic-bezier(.2,.7,.3,1);background:linear-gradient(var(--em),var(--em)) bottom/100% 100% no-repeat}
 .gcheck.neu path{stroke-dasharray:1;animation:hakenZeichnen .18s .1s ease-out backwards}
 @keyframes zielFuellen{from{background-size:100% 0;border-color:var(--border2)}}
 @keyframes hakenZeichnen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .glabel{font-size:13.5px;flex:1;min-width:0}
-.goal-item.done .glabel input{text-decoration:line-through;color:var(--ink3)}
+.goal-item.done .glabel .fi-text{text-decoration:line-through;color:var(--ink3)}
 .gprog{height:6px;background:var(--surf2);border-radius:4px;overflow:hidden;margin:4px 0 6px}
 .gprog>div{height:100%;background:var(--em);border-radius:4px;transition:width .4s}
 
@@ -413,6 +419,28 @@ svg.ddchart{display:block;overflow:visible}
 .badge.hitb{background:var(--red-d);color:var(--red-ink);border-color:transparent}
 .bsm.xs{font-size:12px;padding:5px 10px;border-radius:8px}
 
+/* VERMÖGENSRECHNER */
+.re-jg{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-weight:550}
+.re-jg .inp{width:96px}
+.re-alter{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--ink2)}
+.re-alter strong{font-size:26px;font-weight:650;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
+.re-alter span{font-size:12.5px;font-variant-numeric:tabular-nums}
+.re-range{-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:0;background:none;cursor:pointer;--spur:linear-gradient(to right,var(--em) var(--p,0%),var(--border2) var(--p,0%))}
+.re-range::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--spur)}
+.re-range::-moz-range-track{height:6px;border-radius:3px;background:var(--spur)}
+.re-range::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--surf);border:3px solid var(--em);box-shadow:0 1px 4px rgba(16,24,40,.2)}
+.re-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--surf);border:3px solid var(--em);box-shadow:0 1px 4px rgba(16,24,40,.2)}
+.re-werte{margin:12px 0 18px}
+.re-li{display:inline-block;width:16px;height:0;border-top:3px solid var(--em);border-radius:2px;vertical-align:middle;margin-right:8px}
+.re-li.punkt{border-top:3px dotted var(--blue);border-radius:0}
+#re-svg{display:block;overflow:visible}
+.re-ann{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px;color:var(--ink2)}
+.re-ann strong{font-size:15px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.re-fuss{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--border);font-size:13.5px}
+.re-fuss label{display:flex;align-items:center;gap:9px;cursor:pointer}
+.re-fuss input{accent-color:var(--em);width:16px;height:16px}
+.re-fuss .linkbtn{color:var(--ink2);font-size:13px}
+
 /* RESPONSIVE */
 @media(max-width:1100px){
   .g4{grid-template-columns:repeat(2,1fr)}
@@ -472,16 +500,18 @@ svg.ddchart{display:block;overflow:visible}
   .chart-wrap{height:200px}
   .brow{grid-template-columns:auto 1fr auto;row-gap:6px}
   .brow-bar{grid-column:2/4;grid-row:2}
-  .dip-row{grid-template-columns:36px 52px 1fr auto 26px;gap:6px}
+  .dip-row{grid-template-columns:36px 52px 1fr auto 32px;gap:6px}
   .dip-row .dst{grid-column:4;grid-row:1}
   .dip-row .dlive{grid-column:1/4;grid-row:2}
   .dip-row .dact{grid-column:4/6;grid-row:2;justify-self:end}
-  .thead.dip{grid-template-columns:36px 52px 1fr auto 26px!important;gap:6px!important}
+  .thead.dip{grid-template-columns:36px 52px 1fr auto 32px!important;gap:6px!important}
   .thead.dip span:nth-child(5),.thead.dip span:nth-child(6){display:none}
   .thead.dip span:nth-child(5){display:none}
   .mk-grid{grid-template-columns:1fr 1fr!important}
-  .acc-row{grid-template-columns:24px 1fr auto;row-gap:8px}
-  .acc-row .acc-flags{grid-column:2;grid-row:2}
+  .acc-row{grid-template-columns:24px minmax(0,1fr) auto;row-gap:8px}
+  .acc-row .acc-flags{grid-column:2;grid-row:2;min-width:0}
+  .acc-row .chip{max-width:100%;white-space:normal;text-align:left}
+  .acc-row .acc-name{min-width:0}
   .acc-row .acc-val{grid-column:3;grid-row:1}
   .acc-row .acc-actions{grid-column:3;grid-row:2;gap:0}
   .acc-row .ibtn{width:30px;height:30px}
@@ -527,6 +557,7 @@ svg.ddchart{display:block;overflow:visible}
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M5 3v5h5M19 21v-5h-5"/></symbol>
+  <symbol id="i-rechner" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h3.5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
 
@@ -536,16 +567,17 @@ svg.ddchart{display:block;overflow:visible}
     <div><div class="sb-brand-name">Finanzen</div><div class="sb-brand-sub">Persönlich</div></div>
   </div>
   <div class="sb-nav">
-    <div class="ni active" data-page="uebersicht" onclick="goTo('uebersicht',this)"><span class="ni-ico"><svg class="ico"><use href="#i-home"/></svg></span><span>Übersicht</span></div>
-    <div class="ni" data-page="vermogen" onclick="goTo('vermogen',this)"><span class="ni-ico"><svg class="ico"><use href="#i-wealth"/></svg></span><span>Vermögen</span></div>
-    <div class="ni" data-page="budget" onclick="goTo('budget',this)"><span class="ni-ico"><svg class="ico"><use href="#i-budget"/></svg></span><span>Budget</span></div>
-    <div class="ni" data-page="strategie" onclick="goTo('strategie',this)"><span class="ni-ico"><svg class="ico"><use href="#i-strat"/></svg></span><span>Strategie</span></div>
-    <div class="ni" data-page="ziele" onclick="goTo('ziele',this)"><span class="ni-ico"><svg class="ico"><use href="#i-goal"/></svg></span><span>Ziele</span></div>
-    <div class="ni ni-more" data-page="konten" onclick="goTo('konten',this)"><span class="ni-ico"><svg class="ico"><use href="#i-acc"/></svg></span><span>Konten</span></div>
+    <button type="button" class="ni active" data-page="uebersicht" onclick="goTo('uebersicht',this)"><span class="ni-ico"><svg class="ico"><use href="#i-home"/></svg></span><span>Übersicht</span></button>
+    <button type="button" class="ni" data-page="vermogen" onclick="goTo('vermogen',this)"><span class="ni-ico"><svg class="ico"><use href="#i-wealth"/></svg></span><span>Vermögen</span></button>
+    <button type="button" class="ni" data-page="budget" onclick="goTo('budget',this)"><span class="ni-ico"><svg class="ico"><use href="#i-budget"/></svg></span><span>Budget</span></button>
+    <button type="button" class="ni" data-page="strategie" onclick="goTo('strategie',this)"><span class="ni-ico"><svg class="ico"><use href="#i-strat"/></svg></span><span>Strategie</span></button>
+    <button type="button" class="ni" data-page="ziele" onclick="goTo('ziele',this)"><span class="ni-ico"><svg class="ico"><use href="#i-goal"/></svg></span><span>Ziele</span></button>
+    <button type="button" class="ni ni-more" data-page="konten" onclick="goTo('konten',this)"><span class="ni-ico"><svg class="ico"><use href="#i-acc"/></svg></span><span>Konten</span></button>
     <div class="sb-group">Werkzeuge</div>
-    <div class="ni ni-more" data-page="saeule3a" onclick="goTo('saeule3a',this)"><span class="ni-ico"><svg class="ico"><use href="#i-bank"/></svg></span><span>Säule 3a</span></div>
-    <div class="ni ni-more" data-page="buythedip" onclick="goTo('buythedip',this)"><span class="ni-ico"><svg class="ico"><use href="#i-dip"/></svg></span><span>Buy the Dip</span></div>
-    <div class="ni ni-more" data-page="notizen" onclick="goTo('notizen',this)"><span class="ni-ico"><svg class="ico"><use href="#i-note"/></svg></span><span>Notizen</span></div>
+    <button type="button" class="ni ni-more" data-page="saeule3a" onclick="goTo('saeule3a',this)"><span class="ni-ico"><svg class="ico"><use href="#i-bank"/></svg></span><span>Säule 3a</span></button>
+    <button type="button" class="ni ni-more" data-page="buythedip" onclick="goTo('buythedip',this)"><span class="ni-ico"><svg class="ico"><use href="#i-dip"/></svg></span><span>Buy the Dip</span></button>
+    <button type="button" class="ni ni-more" data-page="rechner" onclick="goTo('rechner',this)"><span class="ni-ico"><svg class="ico"><use href="#i-rechner"/></svg></span><span>Vermögensrechner</span></button>
+    <button type="button" class="ni ni-more" data-page="notizen" onclick="goTo('notizen',this)"><span class="ni-ico"><svg class="ico"><use href="#i-note"/></svg></span><span>Notizen</span></button>
     <button type="button" class="ni ni-morebtn" id="more-btn" onclick="toggleMore()" aria-expanded="false" aria-controls="more-sheet"><span class="ni-ico"><svg class="ico"><use href="#i-more"/></svg></span><span>Mehr</span></button>
   </div>
   <div class="sb-foot">
@@ -568,6 +600,7 @@ svg.ddchart{display:block;overflow:visible}
     <button type="button" class="more-i" data-page="konten" onclick="goTo('konten');toggleMore(false)"><svg class="ico"><use href="#i-acc"/></svg>Konten</button>
     <button type="button" class="more-i" data-page="saeule3a" onclick="goTo('saeule3a');toggleMore(false)"><svg class="ico"><use href="#i-bank"/></svg>Säule 3a</button>
     <button type="button" class="more-i" data-page="buythedip" onclick="goTo('buythedip');toggleMore(false)"><svg class="ico"><use href="#i-dip"/></svg>Buy the Dip</button>
+    <button type="button" class="more-i" data-page="rechner" onclick="goTo('rechner');toggleMore(false)"><svg class="ico"><use href="#i-rechner"/></svg>Rechner</button>
     <button type="button" class="more-i" data-page="notizen" onclick="goTo('notizen');toggleMore(false)"><svg class="ico"><use href="#i-note"/></svg>Notizen</button>
   </div>
   <div class="more-h">Einstellungen</div>
@@ -585,7 +618,7 @@ svg.ddchart{display:block;overflow:visible}
 <div class="page active" id="page-uebersicht">
   <div class="ph">
     <div><div class="pt">Übersicht</div><div class="ps" id="ov-sub">Bin ich auf Kurs?</div></div>
-    <button class="bsm bsm-ghost" onclick="loadTracker()"><svg class="ico"><use href="#i-refresh"/></svg>Live-Werte aktualisieren</button>
+    <button type="button" class="bsm bsm-ghost" id="live-btn" onclick="liveKlick()"><svg class="ico save-ico"><use href="#i-refresh"/></svg><svg class="ico save-dreh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg><svg class="ico save-haken" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m5 12 5 5 9-10"/></svg><span id="live-lbl" aria-live="polite">Live-Werte aktualisieren</span></button>
   </div>
   <div id="ov-kurs"></div>
   <div id="ov-banner"></div>
@@ -626,7 +659,7 @@ svg.ddchart{display:block;overflow:visible}
         <button class="bsm bsm-em" onclick="addSnapshot()"><svg class="ico"><use href="#i-plus"/></svg>Jahr</button>
       </div>
     </div>
-    <div class="yptabs" id="year-tabs"></div>
+    <div class="yprow"><div class="yptabs" id="year-tabs"></div><button type="button" class="ibtn danger" id="jahr-weg" onclick="deleteActiveSnap()"><svg class="ico"><use href="#i-trash"/></svg></button></div>
     <div class="donut-grid">
       <div class="chart-wrap" style="height:300px;position:relative"><svg id="donutchart" viewBox="0 0 200 200" style="width:100%;height:100%"></svg></div>
       <div class="asset-rows" id="asset-rows"></div>
@@ -645,18 +678,18 @@ svg.ddchart{display:block;overflow:visible}
     <div id="acc-list"></div>
   </div>
   <div class="hint" style="margin-top:16px">
-    <strong>Bankwechsel:</strong> Neues Konto hinzufügen, dann beim alten Konto <em>Übertragen</em> wählen, damit die bisherigen Jahreswerte im neuen Konto weiterlaufen. Oder das alte Konto <em>archivieren</em>: Es verschwindet aus neuen Jahren, frühere Jahre bleiben unverändert. <em>Löschen</em> entfernt das Konto samt allen Jahreswerten endgültig.
+    <strong>Bankwechsel:</strong> Neues Konto hinzufügen, dann beim alten Konto <em>Übertragen</em> wählen, damit die bisherigen Jahreswerte im neuen Konto weiterlaufen. Oder das alte Konto <em>archivieren</em>: Es verschwindet aus neuen Jahren, frühere Jahre bleiben unverändert. <em>Löschen</em> entfernt das Konto samt allen Jahreswerten.
   </div>
 </div>
 
 <!-- ═══ BUDGET ═══ -->
 <div class="page" id="page-budget">
-  <div class="ph"><div><div class="pt">Budget</div><div class="ps">Werte direkt bearbeiten · das Diagramm aktualisiert sich live</div></div></div>
+  <div class="ph"><div><div class="pt">Budget</div><div class="ps">Werte direkt bearbeiten · die Grafik unten rechnet sofort mit</div></div></div>
 
   <div class="g4" style="margin-bottom:16px">
     <div class="card kpi hero">
       <div class="kpi-l">Monatslohn</div>
-      <div class="kpi-v"><input class="fi" style="width:120px;text-align:left;font-size:inherit;letter-spacing:inherit" type="number" id="b-salary" value="" placeholder="0" oninput="recalcBudget();drawSankey()"></div>
+      <div class="kpi-v"><input class="fi" style="width:120px;text-align:left;font-size:inherit;letter-spacing:inherit" type="text" inputmode="decimal" id="b-salary" value="" placeholder="0" onfocus="this.select()" oninput="recalcBudget();drawSankey()" onchange="this.value=fmtIn(parseNum(this.value))"></div>
       <div class="kpi-s">CHF netto</div>
     </div>
     <div class="card kpi">
@@ -676,11 +709,6 @@ svg.ddchart{display:block;overflow:visible}
     </div>
   </div>
 
-  <div class="card" style="margin-bottom:16px">
-    <div class="cp" style="padding-bottom:4px"><div class="clabel">Geldfluss</div></div>
-    <div id="flow-chart" style="padding:0 24px 24px"></div>
-  </div>
-
   <div class="g2">
     <div class="card cp"><div class="clabel">Fixkosten</div><div id="rows-fix"></div><button class="add-row" onclick="addBudgetRow('fix')">+ Position</button></div>
     <div class="card cp"><div class="clabel">Investieren &amp; Sparen</div><div id="rows-invest"></div><button class="add-row" onclick="addBudgetRow('invest')">+ Position</button></div>
@@ -689,6 +717,11 @@ svg.ddchart{display:block;overflow:visible}
   <div class="g2">
     <div class="card cp"><div class="clabel">Leben &amp; Freizeit</div><div id="rows-leben"></div><button class="add-row" onclick="addBudgetRow('leben')">+ Position</button></div>
     <div class="card cp"><div class="clabel">Sonstiges</div><div id="rows-custom"></div><button class="add-row" onclick="addBudgetRow('custom')">+ Position</button></div>
+  </div>
+  <div style="height:16px"></div>
+  <div class="card">
+    <div class="cp" style="padding-bottom:4px"><div class="clabel">Geldfluss</div></div>
+    <div id="flow-chart" style="padding:0 24px 24px"></div>
   </div>
 </div>
 
@@ -731,7 +764,7 @@ svg.ddchart{display:block;overflow:visible}
   <div class="card cp" style="margin-bottom:16px">
     <div class="clabel">Tranchen</div>
     <div class="thead dip" style="grid-template-columns:60px 80px 110px 120px 1fr 104px 28px">
-      <span>Tranche</span><span>Trigger</span><span>Betrag CHF</span><span>Status</span><span>Markt</span><span></span><span></span>
+      <span>Nr.</span><span>Trigger</span><span>Betrag CHF</span><span>Status</span><span>Markt</span><span></span><span></span>
     </div>
     <div id="dip-list"></div>
   </div>
@@ -809,6 +842,44 @@ svg.ddchart{display:block;overflow:visible}
   </div>
 </div>
 
+<!-- ═══ VERMÖGENSRECHNER ═══ -->
+<div class="page" id="page-rechner">
+  <div class="ph"><div><div class="pt">Vermögensrechner</div><div class="ps">Was aus deinen Anlagen werden könnte · eine Rechnung, keine Vorhersage</div></div></div>
+  <div class="card cp" id="re-start" style="margin-bottom:16px">
+    <div class="re-jg"><label for="re-jahrgang">In welchem Jahr bist du geboren?</label>
+      <input class="inp" id="re-jahrgang" type="text" inputmode="numeric" maxlength="4" placeholder="JJJJ" onkeydown="if(event.key==='Enter')this.blur()" onchange="setJahrgang(this.value)"></div>
+    <div class="asub" style="margin:8px 0 0">Der Rechner braucht das nur für die Altersskala. Gespeichert wird es bei deinen privaten Daten.</div>
+  </div>
+  <div id="re-inhalt" hidden>
+    <div class="card cp" style="margin-bottom:16px">
+      <div class="re-alter"><label for="re-alter">Mit <strong id="re-alter-v"></strong></label><span id="re-alter-s"></span></div>
+      <input type="range" class="re-range" id="re-alter" step="1" oninput="RE.alter=+this.value;zeichneRechner()">
+      <div class="g2 re-werte">
+        <div class="tset"><div class="tset-l"><i class="re-li"></i>Weiter sparen</div><div class="mk-v" id="re-w"></div><div class="tset-s" id="re-ws"></div></div>
+        <div class="tset"><div class="tset-l"><i class="re-li punkt"></i>Nichts mehr einzahlen</div><div class="mk-v" id="re-n"></div><div class="tset-s" id="re-ns"></div></div>
+      </div>
+      <div id="re-wrap"><svg id="re-svg" role="img"></svg></div>
+      <div class="asub" id="re-band" style="margin:10px 0 0"></div>
+    </div>
+    <div class="card cp" style="margin-bottom:16px">
+      <div class="clabel">Annahmen</div>
+      <div class="g2">
+        <div><label class="re-ann" for="re-spar"><span>Sparen pro Monat</span><strong id="re-spar-v"></strong></label>
+          <input type="range" class="re-range" id="re-spar" min="0" step="10" oninput="RE.spar=+this.value;zeichneRechner()">
+          <div class="asub" id="re-spar-s" style="margin:0"></div></div>
+        <div><label class="re-ann" for="re-rendite"><span>Rendite pro Jahr</span><strong id="re-rendite-v"></strong></label>
+          <input type="range" class="re-range" id="re-rendite" min="2" max="8" step="0.5" oninput="RECHNER.rendite=+this.value;zeichneRechner()">
+          <div class="asub" style="margin:0">Gilt als Durchschnitt über alle Jahre. 5 % ist ein vorsichtiger Vorschlag.</div></div>
+      </div>
+      <div class="re-fuss">
+        <label><input type="checkbox" id="re-kk" onchange="RE.kk=this.checked;zeichneRechner()"> In heutiger Kaufkraft (1 % Teuerung pro Jahr)</label>
+        <button type="button" class="linkbtn" onclick="jahrgangAendern()">Geburtsjahr ändern</button>
+      </div>
+    </div>
+    <div class="hint">Gerechnet wird mit deinen <strong>Anlagen</strong> von heute, ohne Bankkonten und ohne Steuern. Die Säule 3a ist enthalten, das Geld dort ist aber meist bis kurz vor der Pensionierung gebunden. In Wirklichkeit schwanken die Märkte, einzelne Jahre können stark im Minus sein.</div>
+  </div>
+</div>
+
 <!-- ═══ NOTIZEN ═══ -->
 <div class="page" id="page-notizen">
   <div class="ph"><div><div class="pt">Notizen</div><div class="ps">Freie Notizen · werden mitgespeichert</div></div></div>
@@ -857,7 +928,7 @@ svg.ddchart{display:block;overflow:visible}
 // Konten sind jetzt Daten (nicht mehr fest im Code): hinzufügen, umbenennen,
 // archivieren, übertragen und löschen über die Seite «Konten».
 // invest = zählt als «Investiert»; crypto = zählt für den Krypto-Anteil.
-const APP_VERSION=11; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder übernommen; 9: Feld zieleYear; 10: Abgleich über SHA statt Uhrzeit, strategy.sparZiel; 11: Jahre mit einz, mengen und ibkrStand)
+const APP_VERSION=12; // bei jeder Änderung am Datenformat erhöhen (8: leere Felder übernommen; 9: Feld zieleYear; 10: Abgleich über SHA statt Uhrzeit, strategy.sparZiel; 11: Jahre mit einz, mengen und ibkrStand; 12: rechner)
 let _outdated=false;
 const DEFAULT_ACCOUNTS=[];
 // Rollen für Liquiditätskonten
@@ -904,6 +975,7 @@ let SAEULE3A=[];
 let _said=1;
 let DIPS=[];
 let _did=1;
+let RECHNER={jahrgang:null,rendite:5}; // Vermögensrechner; das Geburtsjahr steht nur in den privaten Daten
 let STRAT_RULES=[];
 let NOTE_HINTS=[];
 let STRATEGY={spassMax:15,dipSymbol:'VT',minInvest:1500,sparZiel:30}; // Standardwerte; deine eigenen Werte liegen in den Daten (strategy)
@@ -915,7 +987,7 @@ const fmt=n=>Math.round(n||0).toLocaleString('de-CH');
 // Eingaben wie 22'700, 22 700 oder 1'250.50 verstehen
 const parseNum=v=>{const t=String(v??'').replace(/[’'\s]/g,'').replace(',','.');if(t==='')return null;const n=parseFloat(t);return isFinite(n)?n:null;};
 const fmtIn=n=>n==null||n===''?'':Number(n).toLocaleString('de-CH',{maximumFractionDigits:2});
-const pct=n=>(isFinite(n)?(n*100).toFixed(1):'0.0')+'%';
+const pct=n=>(isFinite(n)?(n*100).toFixed(1):'0.0')+' %';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg,ms){
   const t=document.getElementById('toast');document.getElementById('toast-label').textContent=msg;
@@ -964,11 +1036,27 @@ document.addEventListener('keydown',e=>{
 });
 const ask=(title,body,ok,danger)=>dlgOpen({title,body,ok:ok||'OK',danger}).then(v=>!!v);
 const stot=s=>Object.values(s.accounts).reduce((a,b)=>a+b,0);
-const salary=()=>parseFloat(document.getElementById('b-salary').value)||0;
+const salary=()=>parseNum(document.getElementById('b-salary').value)||0;
+
+// Textfeld für längere Einträge: bricht um, statt abzuschneiden. Enter schliesst die Eingabe ab.
+const langFeld=(wert,ziel,extra='')=>`<textarea class="fi-text lang" rows="1" ${extra} onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onchange="this.value=this.value.replace(/\\s*\\n\\s*/g,' ');${ziel}=this.value">${esc(wert)}</textarea>`;
+// Für Browser, die die Höhe nicht selbst anpassen
+const LANG_AUTO=CSS.supports('field-sizing','content');
+function langHoehe(){
+  if(!LANG_AUTO)document.querySelectorAll('.page.active .lang').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';});
+}
+document.addEventListener('input',e=>{if(e.target.matches('.lang'))langHoehe();});
+window.addEventListener('resize',langHoehe);
+// Nach «+»: Cursor in den neuen Eintrag setzen und den Platzhaltertext markieren
+function neuFokus(liste){
+  langHoehe();const f=document.getElementById(liste).lastElementChild?.querySelector('.fi-text');
+  if(f){f.focus();f.select();}
+}
 
 // Delete with confirmation — used by all "×" delete buttons
 async function delConfirm(arr,idx,renderFn){
-  if(await ask('Eintrag löschen?','Dieser Eintrag wird entfernt.','Löschen',true)){
+  const x=arr[idx],n=String(typeof x==='string'?x:arr===DIPS?'Tranche '+x.nr:arr===SAEULE3A?'Konto '+x.nr:x.text&&arr===GOALS?x.text:x.title||'').trim();
+  if(await ask(n?'«'+(n.length>70?n.slice(0,70)+'…':n)+'» löschen?':'Eintrag löschen?','Mit «Rückgängig» kannst du ihn direkt danach zurückholen.','Löschen',true)){
     arr.splice(idx,1);
     renderFn();
   }
@@ -1053,8 +1141,8 @@ document.addEventListener('keydown',e=>{
 // ══════════════════════════════════════════
 function goTo(id,el){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.ni,.more-i').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
-  document.getElementById('more-btn').classList.toggle('active',['konten','saeule3a','buythedip','notizen'].includes(id));
+  document.querySelectorAll('.ni,.more-i').forEach(n=>{const an=n.dataset.page===id;n.classList.toggle('active',an);if(an)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});
+  document.getElementById('more-btn').classList.toggle('active',['konten','saeule3a','buythedip','rechner','notizen'].includes(id));
   document.getElementById('page-'+id).classList.add('active');
   window.scrollTo({top:0});
   if(id==='konten')renderAccounts();
@@ -1064,7 +1152,9 @@ function goTo(id,el){
   if(id==='buythedip'){renderDips();if(trk.url()&&(!MARKET||MARKET.err||Date.now()-(MARKET.at||0)>10*60000))loadMarket();}
   if(id==='vermogen')renderVermogen();
   if(id==='budget'){renderBudgetRows();drawSankey()}
+  if(id==='rechner')renderRechner();
   if(id==='strategie'){updateStratKPIs();updateNG();}
+  langHoehe();
 }
 
 // ══════════════════════════════════════════
@@ -1155,10 +1245,11 @@ function buildState(){
     prioSurplus:PRIO_SURPLUS,prioShortfall:PRIO_SHORTFALL,stratNoteEntries:STRAT_NOTE_ENTRIES,
     notizen:document.getElementById('notizen-text').value,
     dipNotes:document.getElementById('dip-notes').value,
-    salary:document.getElementById('b-salary').value,
+    salary:String(parseNum(document.getElementById('b-salary').value)??''),
     ngZiel:String(parseNum(document.getElementById('ng-ziel').value)??''),
     pvAmt:String(parseNum(document.getElementById('pv-amt').value)??''),
     zieleYear:document.getElementById('ziele-year-input').value,
+    rechner:RECHNER,
     dark,activeSnapId,
     ids:{bid:_bid,gid:_gid,said:_said,did:_did},
     appVersion:APP_VERSION,
@@ -1431,16 +1522,22 @@ async function syncFromRemote(){
 }
 
 // Beim Zurückkehren zur Seite prüfen, ob ein anderes Gerät inzwischen gespeichert hat
+// Liefert true, wenn dieses Gerät danach sicher auf dem neusten Stand ist
 async function checkRemote(){
-  if(!getGHToken()||!_syncReady||_outdated||_conflictOpen||_loadPending||document.hidden)return;
+  if(!getGHToken())return true;
+  if(!_syncReady||_outdated||_conflictOpen||_loadPending||document.hidden)return false;
   try{
-    const rm=await fetchRemote();if(!rm||!_ghSha||rm.sha===_ghSha)return;
-    if((rm.data.appVersion||0)>APP_VERSION){_outdated=true;applyState(rm.data);return;}
-    if(!isDirty()){adoptRemote(rm);toast('Neuere Daten von einem anderen Gerät geladen',3500);}
-    else{_conflict=true;resolveConflict();}
-  }catch(e){/* offline o. ä. – beim Speichern wird nochmals geprüft */}
+    const rm=await fetchRemote();if(!rm||!_ghSha||rm.sha===_ghSha)return true;
+    if((rm.data.appVersion||0)>APP_VERSION){_outdated=true;applyState(rm.data);return false;}
+    if(!isDirty()){adoptRemote(rm);toast('Neuere Daten von einem anderen Gerät geladen',3500);return true;}
+    _conflict=true;resolveConflict();return false;
+  }catch(e){return false;/* offline o. ä. – beim Speichern wird nochmals geprüft */}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemote();});
+document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden)return;
+  // Zuerst den Stand vom anderen Gerät holen, erst dann Live-Werte, die älter als 10 Minuten sind (sonst gäbe es Konflikte)
+  if(await checkRemote()&&trk.url()&&!_ladeLaeuft&&LIVE&&!(Date.now()-new Date(LIVE.at||0)<10*60000))loadTracker(true);
+});
 window.addEventListener('focus',()=>checkRemote());
 
 // ── Rückgängig ──
@@ -1510,6 +1607,7 @@ function applyState(d,opts={}){
     else ACCOUNTS=d.accounts.map(normAcc);
   }
   if(d.strategy&&typeof d.strategy==='object')STRATEGY={spassMax:15,dipSymbol:'VT',minInvest:1500,sparZiel:30,...d.strategy};
+  if(d.rechner&&typeof d.rechner==='object')RECHNER={jahrgang:null,rendite:5,...d.rechner};
   ensureAccountsFromSnapshots();
   if(d.budget)BUDGET=d.budget;
   if(d.principles)PRINCIPLES=d.principles;
@@ -1532,7 +1630,7 @@ function applyState(d,opts={}){
   const has=k=>typeof d[k]==='string';
   if(has('notizen'))document.getElementById('notizen-text').value=d.notizen;
   if(has('dipNotes'))document.getElementById('dip-notes').value=d.dipNotes;
-  if(has('salary'))document.getElementById('b-salary').value=d.salary;
+  if(has('salary'))document.getElementById('b-salary').value=fmtIn(parseNum(d.salary));
   if(has('ngZiel'))document.getElementById('ng-ziel').value=fmtIn(parseNum(d.ngZiel));
   if(has('pvAmt'))document.getElementById('pv-amt').value=fmtIn(parseNum(d.pvAmt));
   if(has('zieleYear'))document.getElementById('ziele-year-input').value=d.zieleYear;
@@ -1548,7 +1646,8 @@ function renderAll(){
   renderVermogen();renderAccounts();renderBudgetRows();renderPrinciples();renderReminders();
   renderGoals();renderSaeule();renderDips();renderStratRules();
   renderPrioSurplus();renderPrioShortfall();renderStratNotes();
-  renderNoteHints();updateNG();updateStratKPIs();drawFlowChart();
+  renderNoteHints();updateNG();updateStratKPIs();drawFlowChart();langHoehe();
+  if(document.getElementById('page-rechner').classList.contains('active'))renderRechner();
 }
 
 function loadState(){
@@ -1608,6 +1707,12 @@ function renderVermogen(){
   renderAssetRows();
 }
 
+// Runde Achsenwerte (1, 2, 2.5 oder 5 mal Zehnerpotenz), höchstens 5 Schritte, mit etwas Luft nach oben
+function achse(hoch){
+  const z=hoch*1.08,p=Math.pow(10,Math.floor(Math.log10(z/5))),step=[1,2,2.5,5,10].map(f=>f*p).find(x=>z/x<=5);
+  return {max:Math.ceil(z/step)*step,step};
+}
+const kurz=v=>v>=1e6?(v/1e6).toLocaleString('de-CH',{maximumFractionDigits:2})+' Mio.':v>=1000?(v/1000).toLocaleString('de-CH',{maximumFractionDigits:1})+'k':String(Math.round(v));
 function drawLineChart(){
   const svg=document.getElementById('linechart');
   svg.innerHTML='';
@@ -1617,7 +1722,7 @@ function drawLineChart(){
   const narrow=W<520,PL=narrow?40:64,PR=narrow?16:36,PT=26,PB=28;
   const cW=W-PL-PR,cH=H-PT-PB;
   const totals=SNAPSHOTS.map(stot);
-  const maxV=(Math.max(...totals,0)||1)*1.12;
+  const {max:maxV,step}=achse(Math.max(...totals,0)||1);
   const minV=0;
   const n=SNAPSHOTS.length;
   const xs=SNAPSHOTS.map((_,i)=>PL+i*(cW/(n-1||1)));
@@ -1629,7 +1734,7 @@ function drawLineChart(){
   svg.appendChild(defs);
 
   // Y grid + labels
-  const yTicks=4;
+  const yTicks=Math.round(maxV/step);
   for(let i=0;i<=yTicks;i++){
     const v=maxV*i/yTicks;
     const y=PT+cH-(i/yTicks*cH);
@@ -1639,7 +1744,7 @@ function drawLineChart(){
     const t=document.createElementNS('http://www.w3.org/2000/svg','text');
     t.setAttribute('x',PL-8);t.setAttribute('y',y+4);t.setAttribute('text-anchor','end');
     t.setAttribute('class','axis-label');
-    t.textContent=v>=1000?Math.round(v/1000)+'k':Math.round(v);
+    t.textContent=kurz(v);
     svg.appendChild(t);
   }
 
@@ -1663,8 +1768,10 @@ function drawLineChart(){
     const lx = i===0?x+2:i===n-1?x-2:x;
 
     const tv=document.createElementNS('http://www.w3.org/2000/svg','text');
-    tv.setAttribute('x',lx);tv.setAttribute('y',ys[i]-10);tv.setAttribute('text-anchor',anchor);
-    tv.setAttribute('class','dot-label');tv.textContent='CHF '+fmt(totals[i]);
+    // Steigt die Linie nach rechts, steht die Zahl links über dem Punkt (erster Punkt: darunter), damit sie nicht durchgestrichen wird
+    const steigt=i<n-1&&ys[i+1]<ys[i]-4,unten=i===0&&steigt&&ys[i]+22<PT+cH;
+    tv.setAttribute('x',i>0&&steigt?x+6:lx);tv.setAttribute('y',unten?ys[i]+20:ys[i]-10);tv.setAttribute('text-anchor',i>0&&steigt?'end':anchor);
+    tv.setAttribute('class','dot-label');tv.textContent=(narrow?'':'CHF ')+fmt(totals[i]);
     svg.appendChild(tv);
 
     const tx=document.createElementNS('http://www.w3.org/2000/svg','text');
@@ -1677,8 +1784,10 @@ function drawLineChart(){
 
 function renderYearTabs(){
   document.getElementById('year-tabs').innerHTML=SNAPSHOTS.map((s,i)=>`
-    <div class="ypt${s.id===activeSnapId?' active':''}" onclick="selectSnap(${i})">${s.id===activeSnapId?'<i class="ypt-pill"></i>':''}${esc(s.label)}</div>
-  `).join('')+`<div class="ypt danger" title="Ausgewähltes Jahr löschen" onclick="deleteActiveSnap()">Löschen</div>`;
+    <button type="button" class="ypt${s.id===activeSnapId?' active':''}" aria-pressed="${s.id===activeSnapId}" onclick="selectSnap(${i})">${s.id===activeSnapId?'<i class="ypt-pill"></i>':''}${esc(s.label)}</button>
+  `).join('');
+  const w=document.getElementById('jahr-weg'),a=SNAPSHOTS.find(x=>x.id===activeSnapId);
+  w.title='Jahr '+(a?a.label:'')+' löschen';w.setAttribute('aria-label',w.title);
 }
 
 function selectSnap(idx){
@@ -1686,6 +1795,7 @@ function selectSnap(idx){
   const alt=pille()?.getBoundingClientRect();
   activeSnapId=SNAPSHOTS[idx].id;
   renderYearTabs();
+  document.querySelectorAll('#year-tabs .ypt')[idx]?.focus({preventScroll:true});
   // Markierung gleitet vom bisherigen zum gewählten Jahr
   const p=pille(),neu=p?.getBoundingClientRect();
   if(alt&&neu&&neu.width&&alt.left!==neu.left&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
@@ -1892,9 +2002,9 @@ function renderAccounts(){
       <div class="acc-swatch-w"><input type="color" class="acc-swatch" value="${a.color}" title="Farbe" onchange="setAcc(this,'color',this.value)"></div>
       <div class="acc-name"><input class="fi-text" style="font-weight:550" value="${esc(a.name)}" onchange="setAcc(this,'name',this.value)"></div>
       <div class="acc-flags" style="display:flex;gap:6px;flex-wrap:wrap">
-        <span class="chip${a.invest?' on':''}" onclick="flipAcc(this,'invest')" title="Zählt zu «Investiert» (sonst Liquidität)">${a.invest?'Investiert':'Liquidität'}</span>
-        ${a.invest?`<span class="chip crypto${a.crypto?' on':''}" onclick="flipAcc(this,'crypto')" title="Zählt zum Spass-Topf (wenn nicht live verknüpft)">Krypto</span>`:''}
-        <span class="chip${a.link&&a.link.length?' on':''}" onclick="linkAccount(keyOf(this))" title="Wert live aus dem Portfolio-Tracker übernehmen"><svg class="ico" style="width:13px;height:13px"><use href="#i-link"/></svg>${a.link&&a.link.length?'Live: '+esc(a.link.map(srcName).join(' + ')):'Manuell'}</span>
+        <button type="button" class="chip${a.invest?' on':''}" aria-pressed="${!!a.invest}" onclick="flipAcc(this,'invest')" title="Zählt zu «Investiert» (sonst Liquidität)">${a.invest?'Investiert':'Liquidität'}</button>
+        ${a.invest?`<button type="button" class="chip crypto${a.crypto?' on':''}" aria-pressed="${!!a.crypto}" onclick="flipAcc(this,'crypto')" title="Zählt zum Spass-Topf (wenn nicht live verknüpft)">Krypto</button>`:''}
+        <button type="button" class="chip${a.link&&a.link.length?' on':''}" onclick="linkAccount(keyOf(this))" title="Wert live aus dem Portfolio-Tracker übernehmen"><svg class="ico" style="width:13px;height:13px"><use href="#i-link"/></svg>${a.link&&a.link.length?'Live: '+esc(a.link.map(srcName).join(' + ')):'Manuell'}</button>
         ${a.invest?'':`<select class="sel" style="padding:4px 8px;font-size:12px" onchange="setRole(keyOf(this),this.value)" title="Rolle des Kontos">${[['','Rolle: –'],...Object.entries(ROLES)].map(([k,l])=>`<option value="${k}"${a.role===k?' selected':''}>${l}</option>`).join('')}</select>`}
       </div>
       <div class="acc-val">CHF ${fmt(val(a))}<div style="font-size:11px;color:var(--ink3);font-weight:400">${L?esc(L.label):''}</div></div>
@@ -1903,7 +2013,7 @@ function renderAccounts(){
         ${a.archived
           ?`<button class="ibtn" title="Wieder aktivieren" onclick="restoreAccount(this.closest('.acc-row').dataset.key)"><svg class="ico"><use href="#i-restore"/></svg></button>`
           :`<button class="ibtn" title="Archivieren" onclick="archiveAccount(this.closest('.acc-row').dataset.key)"><svg class="ico"><use href="#i-archive"/></svg></button>`}
-        <button class="ibtn danger" title="Endgültig löschen" onclick="deleteAccount(this.closest('.acc-row').dataset.key)"><svg class="ico"><use href="#i-trash"/></svg></button>
+        <button class="ibtn danger" title="Löschen" onclick="deleteAccount(this.closest('.acc-row').dataset.key)"><svg class="ico"><use href="#i-trash"/></svg></button>
       </div>
     </div>`};
   el.innerHTML=
@@ -1920,7 +2030,9 @@ function setAcc(el,field,v){
 }
 function flipAcc(el,field){
   const a=ACCOUNTS.find(x=>x.key===keyOf(el));if(!a)return;
+  const nr=field==='crypto'?1:0;
   a[field]=!a[field];afterAccChange();
+  document.querySelector(`.acc-row[data-key="${CSS.escape(a.key)}"]`)?.querySelectorAll('.chip')[nr]?.focus({preventScroll:true});
 }
 async function addAccount(){
   const L=latestSnap();
@@ -1980,9 +2092,9 @@ async function deleteAccount(key){
   const a=acc(key),u=accUsage(key);
   const sum=SNAPSHOTS.reduce((t,s)=>t+(s.accounts[key]||0),0);
   const body=u.count
-    ?`Die Werte in <strong>${u.count} ${u.count===1?'Jahr':'Jahren'}</strong> (${esc(u.years.join(', '))}) werden entfernt, das Gesamtvermögen dieser Jahre sinkt entsprechend. Das kann nicht rückgängig gemacht werden.<br><br>Tipp: <strong>Archivieren</strong> behält die Historie, <strong>Übertragen</strong> verschiebt sie in ein anderes Konto.`
+    ?`Die Werte in <strong>${u.count} ${u.count===1?'Jahr':'Jahren'}</strong> (${esc(u.years.join(', '))}) werden entfernt, das Gesamtvermögen dieser Jahre sinkt entsprechend. Mit «Rückgängig» kannst du das direkt danach zurückholen.<br><br>Tipp: <strong>Archivieren</strong> behält die Historie, <strong>Übertragen</strong> verschiebt sie in ein anderes Konto.`
     :'Das Konto hat in keinem Jahr einen Wert und wird einfach entfernt.';
-  if(!await ask('«'+a.name+'» endgültig löschen?',body,'Endgültig löschen',true))return;
+  if(!await ask('«'+a.name+'» löschen?',body,'Löschen',true))return;
   ACCOUNTS=ACCOUNTS.filter(x=>x.key!==key);
   SNAPSHOTS.forEach(s=>delete s.accounts[key]);
   afterAccChange();toast('«'+a.name+'» gelöscht');
@@ -2004,7 +2116,7 @@ function buildSources(d){
   const posCost=(d.positions||[]).some(p=>typeof p.costChf==='number');
   for(const p of d.positions||[]){
     const id=srcIdOf(p);
-    const x=S[id]||(S[id]={id,name:SRC_NAMES[id]||String(p.label||p.asset).replace(/\s*\((Saxo|Neon|IBKR|Interactive Brokers)\)/gi,''),value:0,cost:0,assets:[],kern:0,spass:0,cash:0,err:0,errMsg:'',asOf:null,liveErr:'',mengen:{},preise:{}});
+    const x=S[id]||(S[id]={id,name:SRC_NAMES[id]||String(p.label||p.asset).replace(/\s*\((Saxo|Neon|IBKR|Interactive Brokers)\)/gi,''),value:0,cost:0,assets:[],kern:0,spass:0,cash:0,err:0,errMsg:'',asOf:null,liveErr:'',standVom:null,mengen:{},preise:{}});
     if(p.error){x.err++;x.errMsg=p.error;continue;}
     x.value+=p.valueChf||0;x[bucketOf(p.category)]+=p.valueChf||0;
     if(posCost)x.cost+=p.costChf||0;
@@ -2012,6 +2124,7 @@ function buildSources(d){
     if(!x.assets.includes(p.asset))x.assets.push(p.asset);
     if(p.manual&&p.asOf&&(!x.asOf||p.asOf<x.asOf))x.asOf=p.asOf;
     if(p.liveError)x.liveErr=p.liveError;
+    if(p.standVom&&(!x.standVom||p.standVom<x.standVom))x.standVom=p.standVom; // Dienst gerade nicht erreichbar: letzter bekannter Wert
   }
   if(!posCost)for(const x of Object.values(S))x.cost=x.assets.reduce((t,a)=>t+(costs[a]||0),0);
   return S;
@@ -2109,20 +2222,29 @@ function posErgaenzen(list){
 function zeichnenWennRuhig(nr){
   if(nr!==_ladeNr)return;
   const f=document.activeElement;
-  if(_sort||(f&&f.closest('.main')&&f.matches('input:not([type=checkbox]),textarea,select'))){setTimeout(()=>zeichnenWennRuhig(nr),1000);return;}
+  if(_sort||(f&&f.closest('.main')&&f.matches('input:not([type=checkbox]):not([type=range]),textarea,select'))){setTimeout(()=>zeichnenWennRuhig(nr),1000);return;}
   updateTrackerStatus();renderAll();
 }
+// Rückmeldung am Knopf «Live-Werte aktualisieren»: läuft → fertig. Auch beim automatischen Laden, damit man sieht, dass es von selbst geht.
+let _liveUiT=0;
+function liveUi(z,txt){
+  const b=document.getElementById('live-btn');clearTimeout(_liveUiT);
+  b.classList.toggle('laeuft',z==='laeuft');b.classList.toggle('fertig',z==='fertig');b.disabled=z==='laeuft';
+  document.getElementById('live-lbl').textContent=txt||{laeuft:'Wird aktualisiert …',fertig:'Aktualisiert'}[z]||'Live-Werte aktualisieren';
+  if(z==='fertig')_liveUiT=setTimeout(()=>liveUi(''),2200);
+}
+function liveKlick(){trk.url()&&trk.key()?loadTracker():openTrackerDialog();}
 async function loadTracker(silent){
   const nr=++_ladeNr,url=trk.url(),key=trk.key(); // ein neuer Aufruf löst einen noch laufenden ab
   _ladeLaeuft=false;
-  if(!url||!key){LIVE=null;updateTrackerStatus();renderOverview();return;}
-  _ladeLaeuft=true;updateTrackerStatus();
+  if(!url||!key){LIVE=null;liveUi('');updateTrackerStatus();renderOverview();return;}
+  _ladeLaeuft=true;liveUi('laeuft');updateTrackerStatus();
   let markt=false;
   for(let v=0;;v++){
     const letzter=v>=LADE_PAUSEN.length;
     let fehlt=[],err=null,fest=false;
     try{
-      const r=await fetch(url.replace(/\/$/,'')+'/api/portfolio',{headers:{authorization:'Bearer '+key},cache:'no-store'});
+      const r=await fetch(url.replace(/\/$/,'')+'/api/portfolio',{headers:{authorization:'Bearer '+key},cache:'no-store',signal:AbortSignal.timeout(45000)});
       if(r.status===401){fest=true;throw new Error('Zugriffsschlüssel falsch');}
       if(!r.ok)throw new Error('HTTP '+r.status);
       const d=await r.json();
@@ -2135,15 +2257,16 @@ async function loadTracker(silent){
       if(!markt){markt=true;loadMarket();}
     }catch(e){
       if(nr!==_ladeNr)return;
-      err=(e&&e.message)||'Fehler';
+      if(e&&e.name==='TimeoutError'){err='antwortet nicht';fest=true;}else err=(e&&e.message)||'Fehler';
     }
     const fertig=(!err&&!fehlt.length)||fest||letzter;
-    if(fertig)_ladeLaeuft=false;
+    if(fertig){_ladeLaeuft=false;liveUi(err||fehlt.length?'':'fertig');}
+    else liveUi('laeuft',fehlt.length?'Warte auf '+(fehlt.length>1?fehlt.length+' Werte':fehlt[0].replace(/ \(.*/,''))+' …':'Neuer Versuch …');
     if(err&&fertig&&!(LIVE&&LIVE.at&&markt))LIVE={err,sources:{}};
     if(!err||fertig)zeichnenWennRuhig(nr);
     if(fertig){
       if(err)toast('⚠ Tracker: '+err+(err.includes('fetch')?' (URL oder CORS prüfen)':''),4500);
-      else if(fehlt.length){if(!silent)toast('⚠ Nicht erhalten: '+fehlt.join(', '),5000);}
+      else if(fehlt.length){toast('⚠ Nicht erhalten: '+fehlt.join(', '),5000);}
       else if(!silent)toast('Live-Werte aktualisiert');
       return;
     }
@@ -2404,7 +2527,7 @@ function renderOverview(){
     const linked=new Set(ACCOUNTS.filter(a=>!a.archived&&a.link).flatMap(a=>a.link));
     Object.values(LIVE.sources).sort((x,y)=>y.value-x.value).forEach(x=>{
       const old=x.asOf&&(Date.now()-new Date(x.asOf).getTime())>100*864e5;
-      const tag=x.err?`<span class="badge warn">${_ladeLaeuft?'neuer Versuch …':'Fehler'}</span>`:!linked.has(x.id)?'<span class="badge warn">nicht zugeordnet</span>':old?'<span class="badge warn">Update fällig</span>':x.asOf?'<span class="badge">Stand '+new Date(x.asOf).toLocaleDateString('de-CH')+'</span>':'<span class="badge live">live</span>';
+      const tag=x.err?`<span class="badge warn">${_ladeLaeuft?'neuer Versuch …':'Fehler'}</span>`:!linked.has(x.id)?'<span class="badge warn">nicht zugeordnet</span>':old?'<span class="badge warn">Update fällig</span>':x.standVom?`<span class="badge" title="Dienst gerade nicht erreichbar, letzter bekannter Wert">Stand ${formatSyncTime(new Date(x.standVom).getTime())}</span>`:x.asOf?'<span class="badge">Stand '+new Date(x.asOf).toLocaleDateString('de-CH')+'</span>':'<span class="badge live">live</span>';
       dr.push(`<div class="ovrow"><span class="l">${esc(x.name)}</span><span class="v">${tag}</span></div>`);
       if(x.err&&!_ladeLaeuft)dr.push(`<div class="asub" style="overflow-wrap:anywhere">${esc(String(x.errMsg).slice(0,160))} · Der letzte bekannte Wert bleibt stehen.</div>`);
     });
@@ -2435,7 +2558,7 @@ function renderBudgetRows(){
         <div class="brow-bar"><div class="brow-barfill" style="width:${(b.amount/maxA*100).toFixed(1)}%;background:${b.color}"></div></div>
         <div style="display:flex;align-items:center;gap:4px;justify-content:flex-end">
           <input class="fi" type="text" inputmode="decimal" value="${fmtIn(b.amount)}" onfocus="this.select()" onchange="updateBudgetAmt(${b.id},this.value)">
-          <button class="del-btn" onclick="deleteBudget(${b.id})">×</button>
+          <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="deleteBudget(${b.id})">×</button>
         </div>
       </div>
     `).join('');
@@ -2465,7 +2588,7 @@ function recalcBudget(){
   const S=sparStatus();
   document.getElementById('b-out').textContent=fmt(tot);
   document.getElementById('b-buf').textContent=(buf>=0?'+':'')+fmt(buf);
-  document.getElementById('b-buf').style.color=buf>=0?'var(--em)':'var(--red)';
+  document.getElementById('b-buf').style.color=buf>=0?'var(--em-ink)':'var(--red-ink)';
   document.getElementById('b-buf-s').textContent=buf>=0?'Puffer':'Defizit';
   document.getElementById('b-sq').textContent=S.lohn?S.sq.toFixed(1)+' %':'–';
   document.getElementById('b-sq').style.color=statusCol(S.c);
@@ -2519,21 +2642,6 @@ function drawFlowChart(){
   const catBars=groups.map(g=>{
     const w=Math.min(100,sal?g.total/sal*100:0).toFixed(2);
     const pct=(sal?g.total/sal*100:0).toFixed(1);
-    // Item sub-bars relative to category total
-    const itemRows=g.items.map(it=>{
-      const iw=g.total>0&&sal?Math.min(100,it.amount/sal*100).toFixed(2):0;
-      const ipct=g.total>0?(it.amount/g.total*100).toFixed(0):0;
-      return `<div style="margin-top:4px;padding-left:15px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-          <span style="font-size:12px;color:var(--ink2)">${esc(it.name)}</span>
-          <span style="font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums">CHF ${fmt(it.amount)}</span>
-        </div>
-        <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden">
-          <div style="height:100%;width:${iw}%;background:${g.color};opacity:0.6;border-radius:3px;transition:width .3s"></div>
-        </div>
-      </div>`;
-    }).join('');
-
     return `<div style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
         <div style="display:flex;align-items:center;gap:7px">
@@ -2545,7 +2653,6 @@ function drawFlowChart(){
       <div style="height:${BAR_H}px;background:var(--border);border-radius:4px;overflow:hidden">
         <div style="height:100%;width:${w}%;background:${g.color};border-radius:4px;transition:width .4s ease"></div>
       </div>
-      ${itemRows}
     </div>`;
   }).join('');
 
@@ -2559,21 +2666,21 @@ function renderPrinciples(){
   document.getElementById('principles-list').innerHTML=PRINCIPLES.map((p,i)=>`
     <div class="principle">
       ${sortH}<div class="pdot"></div>
-      <div class="ptext"><input class="fi-text" value="${p.replace(/"/g,'&quot;')}" onchange="PRINCIPLES[${i}]=this.value"></div>
-      <button class="del-btn" onclick="delConfirm(PRINCIPLES,${i},renderPrinciples)">×</button>
+      <div class="ptext">${langFeld(p,`PRINCIPLES[${i}]`)}</div>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(PRINCIPLES,${i},renderPrinciples)">×</button>
     </div>`).join('');
 }
-function addPrinciple(){PRINCIPLES.push('Neuer Leitsatz');renderPrinciples();}
+function addPrinciple(){PRINCIPLES.push('Neuer Leitsatz');renderPrinciples();neuFokus('principles-list');}
 
 function renderReminders(){
   document.getElementById('reminders-list').innerHTML=REMINDERS.map((r,i)=>`
     <div class="principle">
       ${sortH}<div class="pdot" style="background:var(--amber)"></div>
-      <div class="ptext"><input class="fi-text" value="${r.replace(/"/g,'&quot;')}" onchange="REMINDERS[${i}]=this.value"></div>
-      <button class="del-btn" onclick="delConfirm(REMINDERS,${i},renderReminders)">×</button>
+      <div class="ptext">${langFeld(r,`REMINDERS[${i}]`)}</div>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(REMINDERS,${i},renderReminders)">×</button>
     </div>`).join('');
 }
-function addReminder(){REMINDERS.push('Neue Erinnerung');renderReminders();}
+function addReminder(){REMINDERS.push('Neue Erinnerung');renderReminders();neuFokus('reminders-list');}
 
 function updateNG(){ /* Notgroschen-Stand steht jetzt in der Übersicht und unter Strategie → Zielwerte */ updateStratKPIs(); }
 
@@ -2602,13 +2709,13 @@ function renderGoals(){
     const pr=goalProgress(g),done=goalDone(g);
     return `
     <div class="goal-item${done?' done':''}" onclick="${pr?'':'toggleGoal('+i+')'}" style="${pr?'cursor:default':''}">
-      ${sortH}<div class="gcheck" title="${pr?'Wird automatisch abgehakt, wenn das Ziel erreicht ist':''}">${done?'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px;stroke-width:3"><path pathLength="1" d="m5 12 5 5 9-10"/></svg>':''}</div>
+      ${sortH}<${pr?'div':'button type="button"'} class="gcheck"${pr?' title="Wird automatisch abgehakt, wenn das Ziel erreicht ist"':` role="checkbox" aria-checked="${done}" aria-label="${esc(g.text)}"`}>${done?'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px;stroke-width:3"><path pathLength="1" d="m5 12 5 5 9-10"/></svg>':''}</${pr?'div':'button'}>
       <div class="gbody">
-        <div class="glabel"><input class="fi-text" value="${esc(g.text)}" onclick="event.stopPropagation()" onchange="GOALS[${i}].text=this.value"></div>
+        <div class="glabel">${langFeld(g.text,`GOALS[${i}].text`,'onclick="event.stopPropagation()"')}</div>
         ${pr?`<div class="gmeta"><div class="abar"><i style="width:${pr.p}%;background:${pr.reached?'var(--em)':'var(--blue)'}"></i></div><span>${pr.v==null?'Tracker nötig':'CHF '+fmt(pr.v)+' / '+fmt(g.target)+' · '+pctTxt(pr.pct)+(pr.reached&&pr.v>g.target?' (+CHF '+fmt(pr.v-g.target)+')':'')}</span></div>`:''}
       </div>
-      <span class="chip gchip${pr?' on':''}" onclick="event.stopPropagation();editGoalMetric(${i})" title="Ziel an einen Wert koppeln">${pr?esc(GOAL_METRICS[g.metric].l):'Messen'}</span>
-      <button class="del-btn" onclick="event.stopPropagation();delConfirm(GOALS,${i},renderGoals)">×</button>
+      <button type="button" class="chip gchip${pr?' on':''}" onclick="event.stopPropagation();editGoalMetric(${i})" title="Ziel an einen Wert koppeln">${pr?esc(GOAL_METRICS[g.metric].l):'Messen'}</button>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="event.stopPropagation();delConfirm(GOALS,${i},renderGoals)">×</button>
     </div>`}).join('');
   renderGoalProgress();
 }
@@ -2636,14 +2743,15 @@ function zieleAuffuellen(){
 function toggleGoal(i){
   if(goalProgress(GOALS[i]))return;
   GOALS[i].done=!GOALS[i].done;renderGoals();renderOverview();
-  if(GOALS[i].done)document.querySelector(`#goals-list>.goal-item:nth-child(${i+1}) .gcheck`)?.classList.add('neu');
+  const c=document.querySelector(`#goals-list>.goal-item:nth-child(${i+1}) .gcheck`);
+  if(c){c.focus({preventScroll:true});if(GOALS[i].done)c.classList.add('neu');}
 }
 function renderGoalProgress(){
   const n=GOALS.length,d=GOALS.filter(goalDone).length;
   const b=document.getElementById('goal-prog');if(b)b.style.width=(n?d/n*100:0)+'%';
   const l=document.getElementById('goal-prog-l');if(l)l.textContent=n?d+' von '+n+' erreicht':'';
 }
-function addGoal(){GOALS.push({id:++_gid,text:'Neues Ziel',done:false});renderGoals();}
+function addGoal(){GOALS.push({id:++_gid,text:'Neues Ziel',done:false});renderGoals();neuFokus('goals-list');}
 
 function renderSaeule(){
   document.getElementById('saeule3a-list').innerHTML=`
@@ -2653,10 +2761,10 @@ function renderSaeule(){
       <input class="fi-text" value="${esc(s.nr)}" onchange="SAEULE3A[${i}].nr=this.value">
       <input class="fi-text" value="${esc(s.grenze)}" onchange="SAEULE3A[${i}].grenze=this.value">
       <input class="fi-text" value="${esc(s.alter)}" onchange="SAEULE3A[${i}].alter=this.value">
-      <button class="del-btn" onclick="delConfirm(SAEULE3A,${i},renderSaeule)">×</button>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(SAEULE3A,${i},renderSaeule)">×</button>
     </div>`).join('');
 }
-function addSaeule(){SAEULE3A.push({id:++_said,nr:(SAEULE3A.length+1)+'.',grenze:'–',alter:'–'});renderSaeule();}
+function addSaeule(){SAEULE3A.push({id:++_said,nr:(SAEULE3A.length+1)+'.',grenze:'–',alter:'–'});renderSaeule();neuFokus('saeule3a-list');}
 
 // ══════════════════════════════════════════
 // BUY THE DIP
@@ -2682,7 +2790,7 @@ function dipState(d){
   if(thr==null||x==null)return {k:'na',t:'–'};
   if(x>=thr-0.005)return {k:'hit',t:'ausgelöst'};
   const px=MARKET.high*(1-thr/100);
-  return {k:'wait',t:'noch '+(thr-x).toFixed(1).replace('.',',')+' % · Kurs ≤ '+px.toFixed(2)};
+  return {k:'wait',t:'noch '+(thr-x).toFixed(1)+' % · Kurs ≤ '+px.toFixed(2)};
 }
 const todayISO=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'});
 function setDipStatus(i,v){
@@ -2720,7 +2828,7 @@ function setDipSymbol(v){v=String(v||'').trim().toUpperCase();if(!v)return;STRAT
 function renderDipMarket(){
   const el=document.getElementById('dip-market');if(!el)return;
   const inp=document.getElementById('dip-symbol');if(inp&&document.activeElement!==inp)inp.value=STRATEGY.dipSymbol||'VT';
-  if(!trk.url()){el.innerHTML='<div class="note">Verbinde den Portfolio-Tracker (links «Tracker»), dann siehst du hier live, wie weit der Markt unter dem Höchststand liegt.</div>';return;}
+  if(!trk.url()){el.innerHTML='<div class="note">Verbinde den Portfolio-Tracker, dann siehst du hier live, wie weit der Markt unter dem Höchststand liegt. <button class="linkbtn" onclick="openTrackerDialog()">Jetzt verbinden</button></div>';return;}
   if(!MARKET){el.innerHTML='<div class="asub">Lädt …</div>';return;}
   if(MARKET.err){el.innerHTML=`<div class="note bad">Kursdaten nicht verfügbar: ${esc(MARKET.err)}</div>`;return;}
   const M=MARKET,x=dd(),cur=esc(M.currency||'');
@@ -2732,8 +2840,8 @@ function renderDipMarket(){
   el.innerHTML=`<div class="mk-grid">
       <div class="tset"><div class="tset-l">Kurs ${esc(M.symbol)}</div><div class="mk-v">${p2(M.price)} <span class="mk-c">${cur}</span></div><div class="mk-s">${dDE(M.priceDate)}</div></div>
       <div class="tset"><div class="tset-l">Höchststand</div><div class="mk-v">${p2(M.high)} <span class="mk-c">${cur}</span></div><div class="mk-s">${dDE(M.highDate)}</div></div>
-      <div class="tset"><div class="tset-l">Rückgang vom Hoch</div><div class="mk-v ${x>=0.05?'dn':'up'}">${x<0.05?'0,0':'−'+x.toFixed(1).replace('.',',')} %</div><div class="mk-s">${x<0.05?'am Höchststand':'−'+p2(M.high-M.price)+' '+cur}</div></div>
-      <div class="tset"><div class="tset-l">Nächste Tranche</div><div class="mk-v">${next?esc(next.trigger):'–'}</div><div class="mk-s">${next?'bei '+p2(M.high*(1-dipThr(next.trigger)/100))+' '+cur+' · noch '+(dipThr(next.trigger)-x).toFixed(1).replace('.',',')+' % · CHF '+fmt(next.amount):'keine offene Tranche darunter'}</div></div>
+      <div class="tset"><div class="tset-l">Rückgang vom Hoch</div><div class="mk-v ${x>=0.05?'dn':'up'}">${x<0.05?'0.0':'−'+x.toFixed(1)} %</div><div class="mk-s">${x<0.05?'am Höchststand':'−'+p2(M.high-M.price)+' '+cur}</div></div>
+      <div class="tset"><div class="tset-l">Nächste Tranche</div><div class="mk-v">${next?esc(next.trigger):'–'}</div><div class="mk-s">${next?'bei '+p2(M.high*(1-dipThr(next.trigger)/100))+' '+cur+' · noch '+(dipThr(next.trigger)-x).toFixed(1)+' % · CHF '+fmt(next.amount):'keine offene Tranche darunter'}</div></div>
     </div><div class="ddwrap" id="ddwrap"><svg class="ddchart" id="ddsvg"></svg></div>`+
     (hits.length?`<div class="note bad"><strong>Ausgelöst:</strong> ${hits.map(d=>esc(d.nr)+' ('+esc(d.trigger)+', CHF '+fmt(d.amount)+')').join(', ')}. Nach deinem Plan jetzt aus der Pulverreserve investieren und die Tranche danach auf «Ausgeführt» setzen.</div>`
       :`<div class="note">Kurs in ${cur||'Handelswährung'} · Höchststand = höchster Schlusskurs seit Beginn der Kursdaten · Grafik: Tagesschlusskurse der letzten 2 Jahre, letzter Punkt = aktueller Kurs · Schwellen: rot = offen, grau ✓ = gekauft · Quelle: Yahoo Finance über deinen Tracker (bis 30 Min. verzögert).</div>`);
@@ -2786,7 +2894,7 @@ function drawDD(M,open){
   const move=e=>{const r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
     const i=Math.max(0,Math.min(pts.length-1,Math.round((cx-PL)/cw*(pts.length-1)))),p=pts[i];
     vx.setAttribute('x1',X(i));vx.setAttribute('x2',X(i));vx.setAttribute('opacity',1);dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(p.v));dot.setAttribute('opacity',1);
-    tip.innerHTML=`<strong>${new Date(p.d).toLocaleDateString('de-CH')}</strong><br>${p2(p.v)} ${esc(M.currency||'')} · ${(()=>{const q=(p.v/M.high-1)*100;return q>-0.05?'am Hoch':'−'+Math.abs(q).toFixed(1).replace('.',',')+' % vom Hoch'})()}`;
+    tip.innerHTML=`<strong>${new Date(p.d).toLocaleDateString('de-CH')}</strong><br>${p2(p.v)} ${esc(M.currency||'')} · ${(()=>{const q=(p.v/M.high-1)*100;return q>-0.05?'am Hoch':'−'+Math.abs(q).toFixed(1)+' % vom Hoch'})()}`;
     tip.style.opacity=1;const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,r.left+X(i)+12)+'px';tip.style.top=(r.top+Y(p.v)-40)+'px';};
   const out=()=>{vx.setAttribute('opacity',0);dot.setAttribute('opacity',0);tip.style.opacity=0;};
   hit.addEventListener('mousemove',move);hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',out);
@@ -2812,7 +2920,7 @@ function renderDips(){
       <span class="dst">${stat}${!done&&!pl.ready?`<div style="font-size:11px;color:var(--ink3);margin-top:3px">fehlt CHF ${fmt(pl.missing)}</div>`:''}</span>
       <span class="dlive">${mkt}</span>
       <span class="dact">${act}</span>
-      <button class="del-btn" onclick="delConfirm(DIPS,${i},renderDips)">×</button>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(DIPS,${i},renderDips)">×</button>
     </div>`}).join('');
   renderDipMarket();
 }
@@ -2822,7 +2930,73 @@ async function dipBought(i){
   d.status='Ausgeführt';d.doneDate=todayISO();renderDips();renderOverview();toast('Tranche '+d.nr+' als ausgeführt markiert');
 }
 function dipUndo(i){const d=DIPS[i];if(!d)return;d.status='Offen';delete d.doneDate;renderDips();renderOverview();}
-function addDip(){DIPS.push({id:++_did,nr:(DIPS.length+1)+'.',trigger:'−%',amount:0,status:'Offen'});renderDips();}
+function addDip(){DIPS.push({id:++_did,nr:(DIPS.length+1)+'.',trigger:'−%',amount:0,status:'Offen'});renderDips();neuFokus('dip-list');}
+
+// ══════════════════════════════════════════
+// VERMÖGENSRECHNER (Was-wäre-wenn, ändert keine echten Werte)
+// ══════════════════════════════════════════
+const RE={alter:null,spar:null,kk:false}; // nur für diese Sitzung; spar=null heisst «aus dem Budget»
+const RE_TEUERUNG=1,RE_BAND=2; // Prozent pro Jahr
+function setJahrgang(v){
+  const n=parseInt(v,10),j=+curYear();
+  if(!(n>=j-100&&n<=j-10)){toast('Bitte ein Geburtsjahr mit vier Ziffern eingeben');return;}
+  RECHNER.jahrgang=n;RE.alter=null;renderRechner();
+}
+async function jahrgangAendern(){
+  const v=await dlgOpen({title:'Geburtsjahr ändern',fields:[{name:'j',label:'Geburtsjahr',value:RECHNER.jahrgang}],ok:'Übernehmen',
+    validate:v=>{const n=parseInt(v.j,10),j=+curYear();return n>=j-100&&n<=j-10?null:'Bitte ein Geburtsjahr mit vier Ziffern eingeben.';}});
+  if(v)setJahrgang(v.j);
+}
+// Endwert nach j Jahren: Startgeld plus monatliches Sparen, Zinseszins monatlich gerechnet
+function reWert(start,spar,rendite,j,kk){
+  const m=Math.pow(1+rendite/100,1/12)-1,k=Math.pow(1+m,j*12);
+  const v=start*k+(Math.abs(m)>1e-9?spar*(k-1)/m:spar*j*12);
+  return kk?v/Math.pow(1+RE_TEUERUNG/100,j):v;
+}
+function renderRechner(){
+  const da=!!RECHNER.jahrgang;
+  document.getElementById('re-start').hidden=da;document.getElementById('re-inhalt').hidden=!da;
+  if(!da)return;
+  const A=curYear()-RECHNER.jahrgang,E=Math.max(65,A+10),auto=monthlyInvest();
+  if(RE.alter==null||RE.alter<=A||RE.alter>E)RE.alter=Math.min(E,A+10);
+  const al=document.getElementById('re-alter'),sp=document.getElementById('re-spar');
+  al.min=A+1;al.max=E;al.value=RE.alter;
+  sp.max=Math.max(3000,Math.ceil(auto*2/500)*500);sp.value=RE.spar??auto;
+  document.getElementById('re-rendite').value=RECHNER.rendite;
+  document.getElementById('re-kk').checked=RE.kk;
+  zeichneRechner();
+}
+function zeichneRechner(){
+  const $=i=>document.getElementById(i),A=curYear()-RECHNER.jahrgang,E=Math.max(65,A+10),start=allocation().inv,auto=monthlyInvest();
+  const spar=RE.spar??auto,rend=RECHNER.rendite,j=RE.alter-A,kk=RE.kk;
+  const W=(y,s,r)=>reWert(start,s,r,y,kk),rund=n=>'CHF '+fmt(Math.round(n/1000)*1000);
+  const w=W(j,spar,rend),n=W(j,0,rend);
+  $('re-alter-v').textContent=RE.alter;$('re-alter-s').textContent=(j===1?'in 1 Jahr':'in '+j+' Jahren')+' · '+(+curYear()+j);
+  $('re-alter').setAttribute('aria-valuetext',RE.alter+' Jahre, '+rund(w)+' mit Sparen, '+rund(n)+' ohne');
+  $('re-w').textContent=rund(w);$('re-n').textContent=rund(n);
+  $('re-ws').textContent='heute CHF '+fmt(start)+' + CHF '+fmt(spar*12*j)+' Einzahlungen';
+  $('re-ns').textContent='nur die CHF '+fmt(start)+' von heute';
+  $('re-spar-v').textContent='CHF '+fmt(spar);$('re-rendite-v').textContent=rend.toFixed(1)+' %';
+  $('re-spar-s').innerHTML=RE.spar==null||RE.spar===auto?'Aus deinem Budget, inklusive Säule 3a':`In deinem Budget: CHF ${fmt(auto)} · <button type="button" class="linkbtn" onclick="RE.spar=null;renderRechner()">Übernehmen</button>`;
+  $('re-band').textContent='Heller Bereich: «Weiter sparen» mit '+RE_BAND+' Prozentpunkten weniger oder mehr Rendite. Mit '+RE.alter+' wären das '+rund(W(j,spar,rend-RE_BAND))+' bis '+rund(W(j,spar,rend+RE_BAND))+'.'+(kk?' Alle Beträge in heutiger Kaufkraft.':'');
+  document.querySelectorAll('.re-range').forEach(x=>x.style.setProperty('--p',(x.value-x.min)/(x.max-x.min)*100+'%'));
+  // Grafik in echter Pixelgrösse, damit die Schrift am Handy lesbar bleibt
+  const svg=$('re-svg'),B=Math.max(260,Math.round($('re-wrap').clientWidth||700)),schmal=B<520,H=schmal?220:280,PL=schmal?48:60,PR=12,PT=12,PB=28,ch=H-PT-PB,N=E-A;
+  svg.setAttribute('viewBox',`0 0 ${B} ${H}`);svg.setAttribute('width',B);svg.setAttribute('height',H);
+  svg.setAttribute('aria-label',`Verlauf von Alter ${A} bis ${E}. Mit ${RE.alter}: weiter sparen ${rund(w)}, nichts mehr einzahlen ${rund(n)}.`);
+  const {max,step}=achse(Math.max(W(N,spar,rend+RE_BAND),start,1)),X=y=>PL+y/N*(B-PL-PR),Y=v=>PT+(1-Math.max(0,v)/max)*ch;
+  const jahre=[...Array(N+1).keys()],pfad=(s,r)=>jahre.map(y=>X(y).toFixed(1)+','+Y(W(y,s,r)).toFixed(1));
+  let g='';
+  for(let v=0;v<=max+step/2;v+=step)g+=`<line x1="${PL}" x2="${B-PR}" y1="${Y(v)}" y2="${Y(v)}" class="grid-line"/><text x="${PL-8}" y="${Y(v)+4}" text-anchor="end" class="axis-label">${kurz(v)}</text>`;
+  const marken=[A];for(let a=Math.ceil((A+N*.16)/10)*10;a<E-N*.08;a+=10)marken.push(a);marken.push(E);
+  marken.forEach((a,i)=>g+=`<text x="${X(a-A)}" y="${H-8}" text-anchor="${i===0?'start':a===E?'end':'middle'}" class="axis-label">${i===0?'heute':a}</text>`);
+  g+=`<polygon points="${pfad(spar,rend+RE_BAND).concat(pfad(spar,rend-RE_BAND).reverse()).join(' ')}" fill="var(--em-d)"/>`;
+  g+=`<line x1="${X(j)}" x2="${X(j)}" y1="${PT}" y2="${PT+ch}" stroke="var(--ink3)"/>`;
+  g+=`<polyline points="${pfad(spar,rend).join(' ')}" class="chart-line"/><polyline points="${pfad(0,rend).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/>`;
+  g+=`<circle cx="${X(j)}" cy="${Y(n)}" r="5" fill="var(--blue)" stroke="var(--surf)" stroke-width="2"/><circle cx="${X(j)}" cy="${Y(w)}" r="5" fill="var(--em)" stroke="var(--surf)" stroke-width="2"/>`;
+  svg.innerHTML=g;
+}
+window.addEventListener('resize',()=>{if(RECHNER.jahrgang&&document.getElementById('page-rechner').classList.contains('active'))zeichneRechner();});
 
 // ══════════════════════════════════════════
 // STRATEGIE
@@ -2831,32 +3005,32 @@ function renderStratRules(){
   document.getElementById('strat-rules-list').innerHTML=STRAT_RULES.map((r,i)=>`
     <div class="principle">
       ${sortH}<div class="pdot"></div>
-      <div class="ptext"><input class="fi-text" value="${r.replace(/"/g,'&quot;')}" onchange="STRAT_RULES[${i}]=this.value"></div>
-      <button class="del-btn" onclick="delConfirm(STRAT_RULES,${i},renderStratRules)">×</button>
+      <div class="ptext">${langFeld(r,`STRAT_RULES[${i}]`)}</div>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(STRAT_RULES,${i},renderStratRules)">×</button>
     </div>`).join('');
 }
-function addStratRule(){STRAT_RULES.push('Neue Regel');renderStratRules();}
+function addStratRule(){STRAT_RULES.push('Neue Regel');renderStratRules();neuFokus('strat-rules-list');}
 
 // ── Prioritäten-Leiter (Überschuss / Engpass) ──
 function renderPrioSurplus(){
   document.getElementById('prio-surplus-list').innerHTML=PRIO_SURPLUS.map((p,i)=>`
     <div class="lstep">
       ${sortH}<div class="lnum">${i+1}</div>
-      <div class="ptext" style="flex:1"><input class="fi-text" value="${p.replace(/"/g,'&quot;')}" onchange="PRIO_SURPLUS[${i}]=this.value"></div>
-      <button class="del-btn" onclick="delConfirm(PRIO_SURPLUS,${i},renderPrioSurplus)">×</button>
+      <div class="ptext" style="flex:1">${langFeld(p,`PRIO_SURPLUS[${i}]`)}</div>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(PRIO_SURPLUS,${i},renderPrioSurplus)">×</button>
     </div>`).join('');
 }
-function addPrioSurplus(){PRIO_SURPLUS.push('Neuer Schritt');renderPrioSurplus();}
+function addPrioSurplus(){PRIO_SURPLUS.push('Neuer Schritt');renderPrioSurplus();neuFokus('prio-surplus-list');}
 
 function renderPrioShortfall(){
   document.getElementById('prio-shortfall-list').innerHTML=PRIO_SHORTFALL.map((p,i)=>`
     <div class="lstep">
       ${sortH}<div class="lnum">${i+1}</div>
-      <div class="ptext" style="flex:1"><input class="fi-text" value="${p.replace(/"/g,'&quot;')}" onchange="PRIO_SHORTFALL[${i}]=this.value"></div>
-      <button class="del-btn" onclick="delConfirm(PRIO_SHORTFALL,${i},renderPrioShortfall)">×</button>
+      <div class="ptext" style="flex:1">${langFeld(p,`PRIO_SHORTFALL[${i}]`)}</div>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(PRIO_SHORTFALL,${i},renderPrioShortfall)">×</button>
     </div>`).join('');
 }
-function addPrioShortfall(){PRIO_SHORTFALL.push('Neuer Schritt');renderPrioShortfall();}
+function addPrioShortfall(){PRIO_SHORTFALL.push('Neuer Schritt');renderPrioShortfall();neuFokus('prio-shortfall-list');}
 
 // ── Vertiefte Notizen (Akkordeon, Titel + Text editierbar) ──
 function renderStratNotes(){
@@ -2864,14 +3038,14 @@ function renderStratNotes(){
     <div class="snote${n._open?' open':''}">
       <div class="snote-h" onclick="toggleStratNote(${i})">
         ${sortH}<span class="snote-chev"><svg class="ico" style="width:14px;height:14px"><use href="#i-chev"/></svg></span>
-        <input class="fi-text" style="font-weight:600;font-size:13px" value="${(n.title||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" onchange="STRAT_NOTE_ENTRIES[${i}].title=this.value">
-        <button class="del-btn" style="margin-left:auto" onclick="event.stopPropagation();delConfirm(STRAT_NOTE_ENTRIES,${i},renderStratNotes)">×</button>
+        ${langFeld(n.title||'',`STRAT_NOTE_ENTRIES[${i}].title`,'style="font-weight:600;font-size:13px" onclick="event.stopPropagation()"')}
+        <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" style="margin-left:auto" onclick="event.stopPropagation();delConfirm(STRAT_NOTE_ENTRIES,${i},renderStratNotes)">×</button>
       </div>
       <div class="snote-b"><textarea class="snote-textarea" placeholder="Details …" onchange="STRAT_NOTE_ENTRIES[${i}].text=this.value">${esc(n.text||'')}</textarea></div>
     </div>`).join('');
 }
 function toggleStratNote(i){STRAT_NOTE_ENTRIES[i]._open=!STRAT_NOTE_ENTRIES[i]._open;renderStratNotes();}
-function addStratNote(){STRAT_NOTE_ENTRIES.push({title:'Neue Notiz',text:'',_open:true});renderStratNotes();}
+function addStratNote(){STRAT_NOTE_ENTRIES.push({title:'Neue Notiz',text:'',_open:true});renderStratNotes();neuFokus('strat-notes-list');}
 
 function updateStratKPIs(){
   if(!document.getElementById('ts-spass'))return;
@@ -2901,8 +3075,8 @@ function renderNoteHints(){
   document.getElementById('note-hints-list').innerHTML=NOTE_HINTS.map((h,i)=>`
     <div class="principle note-row">
       <div class="pdot"></div>
-      <div class="ptext"><input class="fi-text" value="${h.replace(/"/g,'&quot;')}" onchange="NOTE_HINTS[${i}]=this.value"></div>
-      <button class="del-btn" onclick="delConfirm(NOTE_HINTS,${i},renderNoteHints)">×</button>
+      <div class="ptext">${langFeld(h,`NOTE_HINTS[${i}]`)}</div>
+      <button type="button" class="del-btn" title="Löschen" aria-label="Löschen" onclick="delConfirm(NOTE_HINTS,${i},renderNoteHints)">×</button>
     </div>`).join('');
 }
 function addNoteHint(){NOTE_HINTS.push('Neuer Hinweis');renderNoteHints();}
